@@ -28,14 +28,8 @@ jobs:
       # The published-line ruler: it existed as a script but no workflow invoked
       # it, so the second type face was decorative on CI (G-4b). It clears
       # `paths`, so it needs no harness checkout and is safe on a runner.
-      - name: Typecheck (published line)
-        run: pnpm run typecheck:ci
-      - run: pnpm run lint
-      - run: pnpm run build
-      - run: pnpm run verify:self-contained
-      - run: pnpm run verify:artifacts
-      - run: pnpm run check:readmes
-      - run: pnpm test
+      - name: Check
+        run: pnpm run check
 
   coverage:
     # One gate job instead of re-running v8 coverage in every matrix cell: the matrix proves
