@@ -30,7 +30,7 @@
   ],
   "scripts": {
     "coverage": "vitest run --coverage",
-    "check": "pnpm run lint && pnpm run typecheck && pnpm test",
+    "check": "pnpm run lint && pnpm run typecheck && pnpm test && pnpm run typecheck:ci && pnpm run build && pnpm run verify:self-contained && pnpm run check:readmes && pnpm run test:coverage && pnpm run verify:artifacts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:ci": "tsc -p tsconfig.ci.json --noEmit",
     "build": "tsc --noEmitOnError && node scripts/fix-dts.mjs",
