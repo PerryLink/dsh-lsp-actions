@@ -29,6 +29,7 @@
     "locale/*.json"
   ],
   "scripts": {
+    "coverage": "vitest run --coverage",
     "check": "pnpm run lint && pnpm run typecheck && pnpm test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "typecheck:ci": "tsc -p tsconfig.ci.json --noEmit",
