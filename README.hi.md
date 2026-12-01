@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-lsp-actions-hero-en-dark.webp">
-  <img src="docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: आठ टूल और एडिटर प्रोटोकॉल एक ही ActionRunner साझा करते हैं; हर क्रिया वास्तविक भाषा-सर्वर विधि से जुड़ी है, छह केवल-पढ़ने और दो लिखने वाली">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: आठ टूल और एडिटर प्रोटोकॉल एक ही ActionRunner साझा करते हैं; हर क्रिया वास्तविक भाषा-सर्वर विधि से जुड़ी है, छह केवल-पढ़ने और दो लिखने वाली">
 </picture>
 
 # dsh-lsp-actions
@@ -41,11 +41,11 @@ dsh plugin --profile <name> add dsh-lsp-actions
 `dsh-lsp-actions` उस फ़ीडबैक लूप को असली लैंग्वेज सर्वर से जोड़ता है जो एजेंट को कोड लिखते और सुधारते समय चाहिए: डायग्नोस्टिक्स, फ़ॉर्मेटिंग, कम्प्लीशन, कोड एक्शन, सिंबल, सिग्नेचर हेल्प, इनले हिंट और रीनेम — सब वही सर्वर उत्तर देते हैं जो आपका IDE इस्तेमाल करता है (`typescript-language-server`, gopls, pyright, rust-analyzer…)। आधिकारिक `ctx.lsp` seam केवल नेविगेशन (go-to-definition, references, implementation, hover) कवर करता है; यह प्लगइन एक्शन सतह पूरी करता है और उसे स्थिर एडिटर एक्शन प्रोटोकॉल (`lsp.actions.*`) के रूप में पैक करता है, ताकि VS Code जैसे एडिटर बिना खुद LSP लागू किए इन क्षमताओं का उपभोग कर सकें। यह एक ही host पंक्ति के रूप में माउंट होता है (`id: lsp-actions`, `inject: [tools, fs, subprocess]`), सर्वर प्रोसेस को ज़रूरत पर लेज़ी तरीके से शुरू करता है, और हर लेखन को आधिकारिक `fs/write-intent` waterfall तथा sandbox स्वीकृति से गुज़ारता है।
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-lsp-actions-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%" alt="dsh-lsp-actions संरचना: अनुरोध-उत्तर का चक्र; टूल और एडिटर प्रोटोकॉल ActionRunner में मिलते हैं, जो पहले ctx.lsp seam चुनता है और उपलब्ध न होने पर servers रूट व अंतर्निहित stdio क्लाइंट पर लौटता है; उत्तर सामान्यीकृत और सीमित होकर लौटता है, और केवल फ़ॉर्मैटिंग व रीनेम लेखन वाल्व से गुजरते हैं">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%" alt="dsh-lsp-actions संरचना: अनुरोध-उत्तर का चक्र; टूल और एडिटर प्रोटोकॉल ActionRunner में मिलते हैं, जो पहले ctx.lsp seam चुनता है और उपलब्ध न होने पर servers रूट व अंतर्निहित stdio क्लाइंट पर लौटता है; उत्तर सामान्यीकृत और सीमित होकर लौटता है, और केवल फ़ॉर्मैटिंग व रीनेम लेखन वाल्व से गुजरते हैं">
 </picture>
 
-![dsh-lsp-actions का असली टर्मिनल रन](docs/assets/dsh-lsp-actions-demo.gif)
+![dsh-lsp-actions का असली टर्मिनल रन](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
 
 *इस रिपॉज़िटरी में दर्ज असली रन का एनिमेटेड रीप्ले।*
 

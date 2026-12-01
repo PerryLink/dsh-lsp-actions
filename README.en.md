@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-lsp-actions-hero-en-dark.webp">
-  <img src="docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: eight tools and the editor protocol share one ActionRunner — diagnostics, format, completion, code action, symbols, signature, inlay hints and rename each map to a real language-server method; six read-only, two write">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-dark.webp">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: eight tools and the editor protocol share one ActionRunner — diagnostics, format, completion, code action, symbols, signature, inlay hints and rename each map to a real language-server method; six read-only, two write">
 </picture>
 
 # dsh-lsp-actions
@@ -43,8 +43,8 @@ dsh plugin --profile <name> add dsh-lsp-actions
 `dsh-lsp-actions` connects the feedback loop an agent needs while it writes code to real language servers: diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename are answered by the same servers your IDE uses (`typescript-language-server`, gopls, pyright, rust-analyzer, ...). The official `ctx.lsp` seam covers navigation (go-to-definition, references, implementation, hover) only; this plugin completes the action surface — and packages it as the stable editor action protocol (`lsp.actions.*`), so editors such as VS Code can consume those capabilities without implementing LSP themselves. It mounts as a single host row (`id: lsp-actions`, `inject: [tools, fs, subprocess]`), spawns server processes lazily, and routes every write through the official `fs/write-intent` waterfall and sandbox approval.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-lsp-actions-flow-v5-dark.svg">
-  <img src="docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%" alt="dsh-lsp-actions structure: a request/response round trip — tools and the editor protocol feed ActionRunner, which prefers the ctx.lsp seam and falls back to the servers route plus built-in stdio client; the answer is normalised and bounded on the way back, and only format and rename pass the write valve">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-flow-v5-dark.svg">
+  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%" alt="dsh-lsp-actions structure: a request/response round trip — tools and the editor protocol feed ActionRunner, which prefers the ctx.lsp seam and falls back to the servers route plus built-in stdio client; the answer is normalised and bounded on the way back, and only format and rename pass the write valve">
 </picture>
 
 ## Three-step setup
@@ -134,7 +134,7 @@ lsp_symbols / lsp_signature / lsp_inlay_hints / lsp_rename
 
 ### Examples
 
-![dsh-lsp-actions: real terminal run](docs/assets/dsh-lsp-actions-demo.gif)
+![dsh-lsp-actions: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
 
 *Animated replay of a real run recorded in this repository.*
 
