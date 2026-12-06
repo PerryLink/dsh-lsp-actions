@@ -11,6 +11,7 @@
 import { Context } from '@deepseek-ai/cordis'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import ToolRuntime from '@deepseek-ai/dsh-tools'
+import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { describe, expect, it } from 'vitest'
 
 const ALL_TOOLS = ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols']
@@ -21,6 +22,7 @@ async function mountHarness(): Promise<Context> {
   ctx.provide('fs', { sandboxMode: undefined })
   ctx.provide('subprocess', {})
   await ctx.plugin(ToolRuntime)
+  await ctx.plugin(NativeToolRegistry)
   return ctx
 }
 

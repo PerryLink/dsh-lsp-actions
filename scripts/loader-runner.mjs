@@ -78,7 +78,7 @@ try {
   rethrowFirstFailedRow()
 
   // Authoritative registry: the eight LSP action tools must all be present.
-  const toolNames = ctx.tools.schemas().map(schema => schema.name)
+  const toolNames = ctx.tools.getAll().map(schema => schema.name)
   const expectedTools = ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols']
   for (const name of expectedTools) {
     if (!toolNames.includes(name)) {
