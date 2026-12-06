@@ -15,6 +15,7 @@ import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { describe, expect, it } from 'vitest'
 
 const ALL_TOOLS = ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols']
+const READ_TOOLS = ['lsp_completion', 'lsp_diagnostics', 'lsp_inlay_hints', 'lsp_signature', 'lsp_symbols']
 
 async function mountHarness(): Promise<Context> {
   const ctx = new Context()
@@ -52,10 +53,33 @@ describe('export contract', () => {
 // ---------------------------------------------------------------------------
 
 describe('fiber disposal', () => {
-  it('removes all eight tools from the registry when the plugin fiber is disposed', async () => {
+  it('removes the five default read-only tools from the registry when the plugin fiber is disposed', async () => {
     const ctx = await mountHarness()
     const plugin = await loadPlugin()
     const config = plugin.Config({})
+    const fiber = await ctx.plugin(plugin as never, config as never)
+    try {
+      for (const name of READ_TOOLS) {
+        expect(ctx.tools.get(name), `${name} should be registered`).toBeDefined()
+      }
+      for (const name of ALL_TOOLS.filter(candidate => !READ_TOOLS.includes(candidate))) {
+        expect(ctx.tools.get(name), `${name} should stay unregistered by default`).toBeUndefined()
+      }
+
+      await fiber.dispose()
+
+      for (const name of READ_TOOLS) {
+        expect(ctx.tools.get(name), `${name} should be removed on dispose`).toBeUndefined()
+      }
+    } finally {
+      await ctx.fiber.dispose()
+    }
+  })
+
+  it('removes all eight tools when enableWriteTools is on and the plugin fiber is disposed', async () => {
+    const ctx = await mountHarness()
+    const plugin = await loadPlugin()
+    const config = plugin.Config({ enableWriteTools: true })
     const fiber = await ctx.plugin(plugin as never, config as never)
     try {
       for (const name of ALL_TOOLS) {

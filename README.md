@@ -103,11 +103,11 @@ dsh plugin --profile <name> add dsh-lsp-actions
 
 本插件**只补齐动作面**：导航仍由官方 `ctx.lsp` seam 提供，动作在 seam 缺席、版本过旧或该文件没有 provider 时回落到插件自带的最小 stdio 客户端。
 
-- **八个 `lsp_*` 工具** —— 诊断、格式化、补全、代码动作、符号、签名提示、内联提示与重命名，全部由真实语言服务器应答，不是 mock。
+- **八个 `lsp_*` 工具，默认只注册只读的五个** —— 诊断、符号、签名提示、内联提示与补全开箱可用；格式化、重命名与代码动作需 `enableWriteTools: true` 才注册。全部由真实语言服务器应答，不是 mock。
 - **编辑器 action 协议 v1** —— 稳定的 JSON-RPC 面（`lsp.actions.list` / `lsp.actions.run` / `lsp.events`），任何编辑器（先行 VS Code）都能直接消费这些能力。
 - **真实服务器验证** —— 测试套件含一次真实 `typescript-language-server` 运行与一次编辑器协议 e2e；CI 在 Node 22/24 × Linux/Windows/macOS 上跑。
 - **写操作走官方通道** —— `lsp_format` / `lsp_rename` 经 `fs/write-intent` waterfall 与每次调用的沙箱策略；只读会话在服务器往返前就被拒绝。
-- **默认只读** —— 八个工具里六个纯参考；只有格式化与重命名会改文件。
+- **默认只读** —— 默认挂载只发布五个只读工具；开启 `enableWriteTools` 后才加入格式化、重命名与代码动作（其中格式化与重命名会经 `fs/write-intent` 写盘）。
 - **有界** —— 结果条数、字符数、文档字节数与每次调用超时都有上限；诊断缓存是有界 LRU。
 
 ```text
@@ -122,6 +122,8 @@ lsp_symbols / lsp_signature / lsp_inlay_hints / lsp_rename
 ```
 
 ### 工具与动作面
+
+读面（默认注册）：`lsp_diagnostics`、`lsp_symbols`、`lsp_signature`、`lsp_inlay_hints`、`lsp_completion`；写入面（`enableWriteTools: true` 才注册）：`lsp_format`、`lsp_rename`、`lsp_code_action`。
 
 | 表面 | 类型 | 说明 |
 |---|---|---|
@@ -238,13 +240,14 @@ a.ts:3:1  [Hint] hint
 |---|---|---|
 | `servers` | `{}` | 命名的语言服务器；空表不激活任何服务器 |
 | `editor.enabled` | `false` | 通过 JSON-RPC stdio 提供编辑器 action 协议（仅限 headless 后端） |
+| `enableWriteTools` | `false` | 额外注册写入面工具（`lsp_format`、`lsp_rename`、`lsp_code_action`）；不影响 `editor.enabled` 控制的编辑器协议 |
 | `maxDiagnostics` | `200` | 每次结果的诊断上限 |
 | `maxResultChars` | `16000` | 渲染结果上限（字符数） |
 | `maxDocumentBytes` | `4000000` | 文档读取上限（字节数） |
 | `timeoutMs` | `60000` | 每次调用的超时，由官方 timeout 策略执行 |
 
 <details>
-<summary>完整配置表（13 个键）</summary>
+<summary>完整配置表（14 个键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -252,6 +255,7 @@ a.ts:3:1  [Hint] hint
 | `editor.enabled` | `false` | 通过 JSON-RPC stdio 提供编辑器 action 协议（仅限 headless 后端） |
 | `editor.requestTimeoutMs` | `60000` | 编辑器协议每次运行的超时预算（毫秒） |
 | `editor.diagnosticsCacheMaxFiles` | `64` | 有界 LRU 诊断缓存大小（按文件数） |
+| `enableWriteTools` | `false` | 额外注册写入面工具（`lsp_format`、`lsp_rename`、`lsp_code_action`）；不影响 `editor.enabled` 控制的编辑器协议 |
 | `maxDiagnostics` | `200` | 每次结果的诊断上限 |
 | `maxCompletionItems` | `20` | 每次结果的补全项上限 |
 | `maxCodeActions` | `50` | 每次结果的代码动作上限 |
@@ -289,14 +293,14 @@ servers:
 <details>
 <summary>默认 <code>servers: {}</code> 时会怎样？会静默失效吗？</summary>
 
-不会静默。八个工具仍会注册，但每次调用在既无服务器条目、又无 `ctx.lsp` seam provider 处理该文件时，以 `LSP_ACTION_UNAVAILABLE` 响亮失败。seam 是逐次调用解析的，因此插件挂载之后再挂载 seam 也不需要重载。`editor.enabled: false`（默认）时编辑器协议根本不启动。
+不会静默。默认的五个只读工具仍会注册（写入面需 `enableWriteTools: true`），但每次调用在既无服务器条目、又无 `ctx.lsp` seam provider 处理该文件时，以 `LSP_ACTION_UNAVAILABLE` 响亮失败。seam 是逐次调用解析的，因此插件挂载之后再挂载 seam 也不需要重载。`editor.enabled: false`（默认）时编辑器协议根本不启动。
 
 </details>
 
 <details>
 <summary>写文件会不会绕过沙箱与审批？</summary>
 
-不会。只有 `lsp_format` 与 `lsp_rename` 会写入，且与官方 `write`/`edit` 走同一条通道：先过 `fs/write-intent` waterfall（观测 → 守卫写 → 观测）与本次调用的沙箱策略；`read-only` 会话在任何服务器往返之前就以 `LSP_ACTION_READ_ONLY` 拒绝；需要更宽权限时，`sandbox_permissions` + `justification` 升级对经官方 `approveEscalation` 询问用户，无应答方时 fail-closed 为 `LSP_ACTION_APPROVAL_UNAVAILABLE`。
+不会。写入面只有 `lsp_format` 与 `lsp_rename` 会写盘（且需 `enableWriteTools: true` 才注册），与官方 `write`/`edit` 走同一条通道：先过 `fs/write-intent` waterfall（观测 → 守卫写 → 观测）与本次调用的沙箱策略；`read-only` 会话在任何服务器往返之前就以 `LSP_ACTION_READ_ONLY` 拒绝；需要更宽权限时，`sandbox_permissions` + `justification` 升级对经官方 `approveEscalation` 询问用户，无应答方时 fail-closed 为 `LSP_ACTION_APPROVAL_UNAVAILABLE`。
 
 </details>
 
@@ -323,14 +327,14 @@ servers:
 
 ## 安全边界
 
-- **默认只读。** 八个工具中有六个仅作参考；只有 `lsp_format` 与 `lsp_rename` 会变更，且按真实的 `write`/`edit` 变更对待。
+- **默认只读。** 默认挂载只注册五个只读工具；`enableWriteTools: true` 才加入格式化、重命名与代码动作。其中只有 `lsp_format` 与 `lsp_rename` 会变更磁盘，且按真实的 `write`/`edit` 变更对待。
 - **走官方 seam，而非另起炉灶。** 每个字节都经过 `fs/write-intent` waterfall（观测 → 守卫写 → 观测）与每次调用的沙箱策略；升级路径与官方 `write`/`edit` 工具一致。
 - **响亮、快速、结构化地失败。** `servers` 为空且无 `ctx.lsp` seam → `LSP_ACTION_UNAVAILABLE`；只读会话在任何服务器往返前 → `LSP_ACTION_READ_ONLY`；命令形态只报告、绝不执行。
 - **冲突绝不覆盖。** 文件读后已变则以 `LSP_ACTION_CONFLICT` 失败；`lsp_rename` 在第一笔写入前预检每个待改文件。
 - **有界工作。** 结果上限、字节上限与平台的 timeout 策略约束每一次调用；诊断缓存是有界 LRU。
 - **模型路径不缓存任何东西。** 工具结果只存在于会话日志；诊断缓存绝不跨重启持久化。
 - **坏服务器响亮失败。** 命令缺失在加载期即失败；启动即死的服务器以 `LSP_ACTION_SERVER_FAILED` + stderr 尾部失败（启动失败先自动换新进程重试一次）。
-- **提示词卫生。** 本插件不向会话系统提示词注入任何 persona 或提示词段落——面向模型的接口只有八个工具 Schema。
+- **提示词卫生。** 本插件不向会话系统提示词注入任何 persona 或提示词段落——面向模型的接口默认是五个只读工具 Schema，开启 `enableWriteTools` 后为八个。
 
 ## 权限与数据
 

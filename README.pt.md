@@ -101,11 +101,11 @@ Todos os plugins da PerryLink aparecem no mercado embutido do DSH Desktop: **Mer
 
 Este plugin completa **apenas a superfície de ações**: a navegação continua vindo do seam oficial `ctx.lsp`, e as ações caem para o cliente stdio mínimo próprio quando o seam está ausente, é de uma versão antiga ou não tem provedor para aquele arquivo.
 
-- **Oito ferramentas `lsp_*`** — diagnósticos, formatação, autocompletar, ações de código, símbolos, ajuda de assinatura, dicas inline e renomeação, todas respondidas por servidores de linguagem reais, não por mocks.
+- **Oito ferramentas `lsp_*`, cinco registradas por padrão** — diagnósticos, símbolos, ajuda de assinatura, dicas inline e autocompletar ficam disponíveis de imediato; formatação, renomeação e ações de código só são registradas com `enableWriteTools: true`. Todas são respondidas por servidores de linguagem reais, não por mocks.
 - **Protocolo de ações do editor v1** — uma superfície JSON-RPC estável (`lsp.actions.list` / `lsp.actions.run` / `lsp.events`) que permite a qualquer editor (VS Code primeiro) consumir essas capacidades diretamente.
 - **Verificação com servidor real** — a suíte inclui uma execução real de `typescript-language-server` e um e2e do protocolo do editor; a CI roda em Node 22/24 no Linux, Windows e macOS.
 - **Escritas pela via oficial** — `lsp_format` / `lsp_rename` passam pelo waterfall `fs/write-intent` e pela política de sandbox de cada chamada; uma sessão `read-only` é recusada antes de qualquer ida e volta ao servidor.
-- **Somente leitura por padrão** — seis das oito ferramentas são apenas de referência; só formatação e renomeação alteram.
+- **Somente leitura por padrão** — uma montagem padrão publica apenas as cinco ferramentas de somente leitura; `enableWriteTools` adiciona formatação, renomeação e ações de código (formatação e renomeação gravam pelo waterfall `fs/write-intent`).
 - **Limitado** — quantidade de resultados, caracteres, bytes de documento e tempo por chamada têm teto; o cache de diagnósticos é uma LRU limitada.
 
 ```text
@@ -236,13 +236,14 @@ Chaves mais usadas:
 |---|---|---|
 | `servers` | `{}` | Servidores de linguagem nomeados; uma tabela vazia não ativa nenhum |
 | `editor.enabled` | `false` | Serve o protocolo de ações do editor por JSON-RPC stdio (apenas backend headless) |
+| `enableWriteTools` | `false` | Também registra a superfície de escrita (`lsp_format`, `lsp_rename`, `lsp_code_action`); não afeta o protocolo do editor governado por `editor.enabled` |
 | `maxDiagnostics` | `200` | Teto de diagnósticos por resultado |
 | `maxResultChars` | `16000` | Teto do resultado renderizado (caracteres) |
 | `maxDocumentBytes` | `4000000` | Teto de leitura de documento (bytes) |
 | `timeoutMs` | `60000` | Tempo limite por chamada, aplicado pela política de timeout oficial |
 
 <details>
-<summary>Tabela de configuração completa (13 chaves)</summary>
+<summary>Tabela de configuração completa (14 chaves)</summary>
 
 | Chave | Padrão | Significado |
 |---|---|---|
@@ -250,6 +251,7 @@ Chaves mais usadas:
 | `editor.enabled` | `false` | Serve o protocolo de ações do editor por JSON-RPC stdio (apenas backend headless) |
 | `editor.requestTimeoutMs` | `60000` | Orçamento de timeout por execução (ms) do protocolo do editor |
 | `editor.diagnosticsCacheMaxFiles` | `64` | Tamanho do cache LRU de diagnósticos (arquivos) |
+| `enableWriteTools` | `false` | Também registra a superfície de escrita (`lsp_format`, `lsp_rename`, `lsp_code_action`); não afeta o protocolo do editor governado por `editor.enabled` |
 | `maxDiagnostics` | `200` | Teto de diagnósticos por resultado |
 | `maxCompletionItems` | `20` | Teto de itens de autocompletar por resultado |
 | `maxCodeActions` | `50` | Teto de ações de código por resultado |
@@ -287,7 +289,7 @@ Um marcador de projeto só decide entre servidores que já mapeiam a extensão d
 <details>
 <summary>O que acontece com o padrão <code>servers: {}</code>? Falha em silêncio?</summary>
 
-Nada é silencioso. As oito ferramentas continuam registradas, mas uma chamada falha de forma ruidosa com `LSP_ACTION_UNAVAILABLE` quando nem uma entrada de servidor nem um provedor do seam `ctx.lsp` tratam o arquivo. O seam é resolvido a cada chamada, então um seam montado depois deste plugin é atendido sem recarregar. Com `editor.enabled: false` (o padrão) o protocolo do editor não inicia.
+Nada é silencioso. As cinco ferramentas de somente leitura continuam registradas por padrão (a superfície de escrita exige `enableWriteTools: true`), mas uma chamada falha de forma ruidosa com `LSP_ACTION_UNAVAILABLE` quando nem uma entrada de servidor nem um provedor do seam `ctx.lsp` tratam o arquivo. O seam é resolvido a cada chamada, então um seam montado depois deste plugin é atendido sem recarregar. Com `editor.enabled: false` (o padrão) o protocolo do editor não inicia.
 
 </details>
 
@@ -321,14 +323,14 @@ Os processos de servidor são iniciados sob demanda e cada instância mantém se
 
 ## Limites de segurança
 
-- **Somente leitura por padrão.** Seis das oito ferramentas são apenas de referência; só `lsp_format` e `lsp_rename` alteram, e o fazem como mutações reais `write`/`edit`.
+- **Somente leitura por padrão.** Uma montagem padrão registra apenas as cinco ferramentas de somente leitura; `enableWriteTools: true` adiciona formatação, renomeação e ações de código. Nessa superfície, só `lsp_format` e `lsp_rename` alteram o disco, e o fazem como mutações reais `write`/`edit`.
 - **Seams oficiais, não reimplementados.** Cada byte passa pelo waterfall `fs/write-intent` (observação → escrita protegida → observação) e pela política de sandbox de cada chamada; o escalonamento corresponde às ferramentas oficiais `write`/`edit`.
 - **Falha ruidosa, rápida e estruturada.** `servers` vazio + sem seam `ctx.lsp` → `LSP_ACTION_UNAVAILABLE`; sessões somente leitura → `LSP_ACTION_READ_ONLY` antes de qualquer ida e volta ao servidor; formas de comando são reportadas e nunca executadas.
 - **Conflitos nunca sobrescrevem.** Um arquivo alterado em disco depois da leitura falha com `LSP_ACTION_CONFLICT`; `lsp_rename` pré-verifica cada arquivo afetado antes da primeira escrita.
 - **Trabalho limitado.** Tetos de resultado, de bytes e a política de timeout da plataforma limitam cada chamada; o cache de diagnósticos é uma LRU limitada.
 - **Nada em cache no caminho do modelo.** Os resultados de ferramentas vivem apenas no log da sessão; o cache de diagnósticos nunca persiste entre reinícios.
 - **Servidores ruins falham de forma ruidosa.** Um executável ausente falha no carregamento; um servidor que morre na inicialização falha a chamada com `LSP_ACTION_SERVER_FAILED` mais a cauda do stderr (após uma nova tentativa com processo novo).
-- **Higiene de prompt.** O plugin não injeta persona nem prosa de prompt no system prompt da sessão — sua superfície voltada ao modelo são os oito esquemas de ferramenta.
+- **Higiene de prompt.** O plugin não injeta persona nem prosa de prompt no system prompt da sessão — sua superfície voltada ao modelo são os cinco esquemas de somente leitura por padrão, oito com `enableWriteTools`.
 
 ## Permissões e dados
 

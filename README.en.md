@@ -99,11 +99,11 @@ Every PerryLink plugin is listed in the built-in DSH Desktop market: **Market �
 
 This plugin completes the **action surface** only: navigation still comes from the official `ctx.lsp` seam, and actions fall back to the plugin's own minimal stdio client when the seam is absent, of an older vintage, or has no provider for that file.
 
-- **Eight `lsp_*` tools** — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename, all answered by real language servers rather than mocks.
+- **Eight `lsp_*` tools, five of them registered by default** — diagnostics, symbols, signature help, inlay hints, and completion are available out of the box; formatting, rename, and code actions register only with `enableWriteTools: true`. All are answered by real language servers rather than mocks.
 - **Editor action protocol v1** — a stable JSON-RPC surface (`lsp.actions.list` / `lsp.actions.run` / `lsp.events`) that lets any editor (VS Code first) consume those capabilities directly.
 - **Real-server verification** — the test suite includes a real `typescript-language-server` run and an editor-protocol e2e; CI runs it on Node 22/24 across Linux, Windows, and macOS.
 - **Writes ride the official path** — `lsp_format` / `lsp_rename` go through the `fs/write-intent` waterfall and the per-call sandbox policy; a read-only session is refused before any server round-trip.
-- **Read-only by default** — six of the eight tools are reference-only; only formatting and rename mutate.
+- **Read-only by default** — a default mount publishes only the five read-only tools; `enableWriteTools` adds formatting, rename, and code actions (formatting and rename write through the `fs/write-intent` waterfall).
 - **Bounded** — result counts, characters, document bytes, and per-call time all have caps; the diagnostics cache is a bounded LRU.
 
 ```text
@@ -118,6 +118,8 @@ lsp_symbols / lsp_signature / lsp_inlay_hints / lsp_rename
 ```
 
 ### Tools & surfaces
+
+Read surface (registered by default): `lsp_diagnostics`, `lsp_symbols`, `lsp_signature`, `lsp_inlay_hints`, `lsp_completion`; write surface (registered only with `enableWriteTools: true`): `lsp_format`, `lsp_rename`, `lsp_code_action`.
 
 | Surface | Kind | Notes |
 |---|---|---|
@@ -238,13 +240,14 @@ Most-used keys:
 |---|---|---|
 | `servers` | `{}` | Named language servers; an empty table activates no servers |
 | `editor.enabled` | `false` | Serve the editor action protocol over JSON-RPC stdio (headless backend only) |
+| `enableWriteTools` | `false` | Also register the write surface (`lsp_format`, `lsp_rename`, `lsp_code_action`); does not affect the editor protocol governed by `editor.enabled` |
 | `maxDiagnostics` | `200` | Diagnostics cap per result |
 | `maxResultChars` | `16000` | Rendered-result cap (chars) |
 | `maxDocumentBytes` | `4000000` | Document-read cap (bytes) |
 | `timeoutMs` | `60000` | Per-call timeout, enforced by the official timeout policy |
 
 <details>
-<summary>Full configuration table (13 keys)</summary>
+<summary>Full configuration table (14 keys)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -252,6 +255,7 @@ Most-used keys:
 | `editor.enabled` | `false` | Serve the editor action protocol over JSON-RPC stdio (headless backend only) |
 | `editor.requestTimeoutMs` | `60000` | Per-run timeout budget (ms) for the editor protocol |
 | `editor.diagnosticsCacheMaxFiles` | `64` | Bounded LRU diagnostics-cache size (files) |
+| `enableWriteTools` | `false` | Also register the write surface (`lsp_format`, `lsp_rename`, `lsp_code_action`); does not affect the editor protocol governed by `editor.enabled` |
 | `maxDiagnostics` | `200` | Diagnostics cap per result |
 | `maxCompletionItems` | `20` | Completion-items cap per result |
 | `maxCodeActions` | `50` | Code-actions cap per result |
@@ -289,14 +293,14 @@ A project marker only decides among servers that already map the file's extensio
 <details>
 <summary>What happens with the default <code>servers: {}</code>? Silent breakage?</summary>
 
-Nothing is silent. The eight tools stay registered, but a call fails loudly with `LSP_ACTION_UNAVAILABLE` when neither a server entry nor a `ctx.lsp` seam provider handles the file. The seam is resolved per call, so a seam mounted after this plugin is served without a reload. With `editor.enabled: false` (the default) the editor protocol does not start at all.
+Nothing is silent. The five default read-only tools stay registered (the write surface needs `enableWriteTools: true`), but a call fails loudly with `LSP_ACTION_UNAVAILABLE` when neither a server entry nor a `ctx.lsp` seam provider handles the file. The seam is resolved per call, so a seam mounted after this plugin is served without a reload. With `editor.enabled: false` (the default) the editor protocol does not start at all.
 
 </details>
 
 <details>
 <summary>Can a write bypass the sandbox and approval?</summary>
 
-No. Only `lsp_format` and `lsp_rename` write, and they ride the same path as the official `write`/`edit` tools: the `fs/write-intent` waterfall (observation → guarded write → observation) and the per-call sandbox policy. A `read-only` session is refused with `LSP_ACTION_READ_ONLY` before any server round-trip; when a wider mode is needed, the `sandbox_permissions` + `justification` escalation pair goes through the official `approveEscalation` ask, and fails closed as `LSP_ACTION_APPROVAL_UNAVAILABLE` when no answerer can decide.
+No. On the write surface only `lsp_format` and `lsp_rename` write (and they register only with `enableWriteTools: true`), riding the same path as the official `write`/`edit` tools: the `fs/write-intent` waterfall (observation → guarded write → observation) and the per-call sandbox policy. A `read-only` session is refused with `LSP_ACTION_READ_ONLY` before any server round-trip; when a wider mode is needed, the `sandbox_permissions` + `justification` escalation pair goes through the official `approveEscalation` ask, and fails closed as `LSP_ACTION_APPROVAL_UNAVAILABLE` when no answerer can decide.
 
 </details>
 
@@ -323,14 +327,14 @@ Server processes are spawned lazily and each instance keeps its documents reside
 
 ## Security boundaries
 
-- **Read-only by default.** Six of the eight tools are reference-only; only `lsp_format` and `lsp_rename` mutate, and they do so as real `write`/`edit` mutations.
+- **Read-only by default.** A default mount registers only the five read-only tools; `enableWriteTools: true` adds formatting, rename, and code actions. On that surface only `lsp_format` and `lsp_rename` mutate disk, and they do so as real `write`/`edit` mutations.
 - **Official seams, not re-implemented.** Every byte goes through the `fs/write-intent` waterfall (observation → guarded write → observation) and the per-call sandbox policy; escalation matches the official `write`/`edit` tools.
 - **Fail loud, fast, structured.** Empty `servers` + no `ctx.lsp` seam → `LSP_ACTION_UNAVAILABLE`; read-only sessions → `LSP_ACTION_READ_ONLY` before any server round-trip; command forms are reported and never executed.
 - **Conflicts never clobber.** A file changed on disk after it was read fails with `LSP_ACTION_CONFLICT`; `lsp_rename` pre-flights every edited file before the first write.
 - **Bounded work.** Result caps, byte caps, and the platform's timeout policy bound every call; the diagnostics cache is a bounded LRU.
 - **Nothing cached on the model path.** Tool results live only in the session log; the diagnostics cache never persists across restarts.
 - **Bad servers fail loudly.** A missing executable fails at load; a server that dies at startup fails the call with `LSP_ACTION_SERVER_FAILED` plus its stderr tail (after one fresh-spawn retry).
-- **Prompt hygiene.** The plugin injects no persona or prompt prose into the session system prompt — its model-facing surface is the eight tool schemas.
+- **Prompt hygiene.** The plugin injects no persona or prompt prose into the session system prompt — its model-facing surface is the five read-only tool schemas by default, eight with `enableWriteTools`.
 
 ## Permissions & data
 

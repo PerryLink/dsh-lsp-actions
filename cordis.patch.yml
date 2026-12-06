@@ -8,6 +8,8 @@
 # initializationOptions, configuration, formattingOptions, and the client's bound/timer keys.
 # editor.enabled: false keeps the IDE integration backend off (Web/CLI profiles own stdio);
 # enable it only in a dedicated headless backend composition (see examples/vscode/backend).
+# enableWriteTools: false registers only the five read-only tools (diagnostics, symbols,
+# signature help, inlay hints, completion); true adds format, rename, and code actions.
 - insert:
     - id: lsp-actions
       name: dsh-lsp-actions
@@ -18,6 +20,7 @@
           enabled: false
           requestTimeoutMs: 60000
           diagnosticsCacheMaxFiles: 64
+        enableWriteTools: false
         maxDiagnostics: 200
         maxCompletionItems: 20
         maxCodeActions: 50

@@ -84,6 +84,12 @@ export interface Config {
   servers: Record<string, LspServerEntry>
   /** Editor action protocol (the IDE integration backend). */
   editor?: EditorConfig
+  /**
+   * Register the write-capable tool group (`lsp_format`, `lsp_rename`, `lsp_code_action`) in
+   * addition to the five read-only tools. Default false: a default mount contributes only the
+   * read-only surface (diagnostics, symbols, signature help, inlay hints, completion).
+   */
+  enableWriteTools?: boolean
   /** Largest number of rendered diagnostics before an omission marker. Default 200. */
   maxDiagnostics?: number
   /** Largest number of rendered completion items before an omission marker. Default 20. */
@@ -132,6 +138,7 @@ export const EditorConfig: z<EditorConfig> = z.object({
 export const Config: z<Config> = z.object({
   servers: z.dict(LspServerEntry).default({}),
   editor: EditorConfig.default({}),
+  enableWriteTools: z.boolean().default(false),
   maxDiagnostics: z.number().default(200),
   maxCompletionItems: z.number().default(20),
   maxCodeActions: z.number().default(50),

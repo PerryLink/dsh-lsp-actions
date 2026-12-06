@@ -26,6 +26,7 @@ const TSLS = process.env.LSP_ACTIONS_TSLS
 
 const CONFIG = {
   servers: {} as Record<string, LspServerEntry>,
+  enableWriteTools: true,
   maxDiagnostics: 200,
   maxCompletionItems: 20,
   maxCodeActions: 50,

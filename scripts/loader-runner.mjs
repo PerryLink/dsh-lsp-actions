@@ -77,12 +77,24 @@ try {
   await ctx.loader.await()
   rethrowFirstFailedRow()
 
-  // Authoritative registry: the eight LSP action tools must all be present.
+  // Authoritative registry: the five read-only tools are always present; the write-capable group
+  // registers only when the row sets enableWriteTools: true. The runner takes the expectation from
+  // DSH_LOADER_WRITE_TOOLS so one real composition proves both sides of the gate.
+  const expectWriteTools = process.env.DSH_LOADER_WRITE_TOOLS === '1'
   const toolNames = ctx.tools.getAll().map(schema => schema.name)
-  const expectedTools = ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols']
+  const readTools = ['lsp_completion', 'lsp_diagnostics', 'lsp_inlay_hints', 'lsp_signature', 'lsp_symbols']
+  const writeTools = ['lsp_code_action', 'lsp_format', 'lsp_rename']
+  const expectedTools = expectWriteTools ? [...readTools, ...writeTools] : readTools
   for (const name of expectedTools) {
     if (!toolNames.includes(name)) {
       throw new Error(`Loader composition: ${name} tool is missing from the tools registry`)
+    }
+  }
+  if (!expectWriteTools) {
+    for (const name of writeTools) {
+      if (toolNames.includes(name)) {
+        throw new Error(`Loader composition: ${name} registered despite the default enableWriteTools: false`)
+      }
     }
   }
 

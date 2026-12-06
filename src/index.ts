@@ -136,19 +136,22 @@ export const inject = ['tools', 'fs', 'subprocess']
 export const Config = ConfigSchema
 
 /**
- * Register the eight LSP action tools. Resolves every configured server executable at load (fail
- * loud on a missing command) before registering anything; tool, client, and server lifecycles are
- * effect-scoped, so disposal unregisters the tools and tears down every live server. Files route
- * by `fileGlobs`, then by the nearest project marker a server entry declares (`projectMarkers`),
- * then by the extension map. The official seam is resolved lazily per call (see the runner), so
- * registration is independent of the seam's load order; without servers and without a seam, calls
- * fail loudly with `LSP_ACTION_UNAVAILABLE` instead of the plugin silently contributing nothing.
+ * Register the LSP action tools: the five read-only tools always, and the write-capable group
+ * (`lsp_format`, `lsp_rename`, `lsp_code_action`) only when `enableWriteTools` is true. Resolves
+ * every configured server executable at load (fail loud on a missing command) before registering
+ * anything; tool, client, and server lifecycles are effect-scoped, so disposal unregisters the
+ * tools and tears down every live server. Files route by `fileGlobs`, then by the nearest project
+ * marker a server entry declares (`projectMarkers`), then by the extension map. The official seam
+ * is resolved lazily per call (see the runner), so registration is independent of the seam's load
+ * order; without servers and without a seam, calls fail loudly with `LSP_ACTION_UNAVAILABLE`
+ * instead of the plugin silently contributing nothing.
  * @param ctx - the plugin context (must inject `tools`, `fs`, `subprocess`).
  * @param config - the resolved plugin configuration.
  */
 export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   // The schema normally fills every editor default; tolerate a raw config handed straight to
-  // apply() (tests, programmatic mounting) by defaulting the whole editor group here.
+  // apply() (tests, programmatic mounting) by defaulting the whole editor group and the
+  // read-only/write surface switch here.
   const resolved = {
     ...(config as ResolvedConfig),
     editor: {
@@ -157,6 +160,7 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
       diagnosticsCacheMaxFiles: 64,
       ...(config.editor as Partial<ResolvedConfig['editor']> | undefined),
     },
+    enableWriteTools: config.enableWriteTools ?? false,
   }
   assertPositiveInteger('maxDiagnostics', resolved.maxDiagnostics)
   assertPositiveInteger('maxCompletionItems', resolved.maxCompletionItems)
@@ -193,16 +197,21 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   // entry declares (`projectMarkers`) is served by that entry instead of the extension default.
   const runner = createActionRunner({ getSeam, client, servers, fs: ctx.fs })
 
-  // Service Provider — registers the eight LSP action tools plus the optional editor JSON-RPC transport through a scoped ctx.effect.
+  // Service Provider — registers the gated LSP action tool surface plus the optional editor JSON-RPC transport through a scoped ctx.effect.
   ctx.effect(() => {
     registerDiagnosticsTool(ctx, runner, resolved)
     registerCompletionTool(ctx, runner, resolved)
-    registerFormatTool(ctx, runner, sandbox, resolved)
-    registerCodeActionTool(ctx, runner, resolved)
     registerSymbolsTool(ctx, runner, resolved)
     registerSignatureTool(ctx, runner, resolved)
     registerInlayHintsTool(ctx, runner, resolved)
-    registerRenameTool(ctx, runner, sandbox, resolved)
+    // The write-capable group is opt-in (`enableWriteTools`, default false): a default mount
+    // publishes only the read-only surface. Formatting and rename are the tools that write to
+    // disk; code actions are the edit-producing companion on the same gated surface.
+    if (resolved.enableWriteTools) {
+      registerFormatTool(ctx, runner, sandbox, resolved)
+      registerCodeActionTool(ctx, runner, resolved)
+      registerRenameTool(ctx, runner, sandbox, resolved)
+    }
     // The IDE integration backend: `lsp.actions.list` / `lsp.actions.run` / `lsp.events` over
     // JSON-RPC stdio. Only composed when the deployment opts in (editor.enabled) — a Web or CLI
     // composition must never claim stdout. Every registration here is effect-scoped, so stopping

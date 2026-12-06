@@ -34,11 +34,11 @@ function configFor(pluginRow: string, configLines: string[] = []): string {
   ].join('\n')
 }
 
-function runRunner(configPath: string): { status: number | null; stdout: string; stderr: string } {
+function runRunner(configPath: string, writeTools = false): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [runner, configPath], {
     cwd: repositoryRoot,
     encoding: 'utf8',
-    env: { ...process.env },
+    env: { ...process.env, DSH_LOADER_WRITE_TOOLS: writeTools ? '1' : '0' },
     timeout: 120_000,
   })
   if (result.error !== undefined) throw result.error
@@ -60,7 +60,7 @@ beforeAll(() => {
 }, 120_000)
 
 describe('Loader composition', () => {
-  it('mounts the built plugin, registers all eight tools, and keeps the editor off by default', () => {
+  it('mounts the built plugin, registers the five read-only tools, and keeps the editor off by default', () => {
     const configPath = join(temporaryRoot, 'valid.yml')
     writeFileSync(configPath, configFor(pathToFileURL(builtEntry).href))
     const evidence = runRunner(configPath)
@@ -68,10 +68,22 @@ describe('Loader composition', () => {
     const marker = evidence.stdout.match(/DSH_LOADER_RESULT (.+)$/mu)
     expect(marker).not.toBeNull()
     const summary = JSON.parse(marker![1]!) as { tools: string[]; editorOffByDefault: boolean }
-    for (const tool of ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols']) {
-      expect(summary.tools).toContain(tool)
-    }
+    expect(summary.tools).toEqual(['lsp_completion', 'lsp_diagnostics', 'lsp_inlay_hints', 'lsp_signature', 'lsp_symbols'])
     expect(summary.editorOffByDefault).toBe(true)
+  })
+
+  it('registers the write group when enableWriteTools is true', () => {
+    const configPath = join(temporaryRoot, 'write-tools.yml')
+    writeFileSync(configPath, configFor(pathToFileURL(builtEntry).href, ['enableWriteTools: true']))
+    const evidence = runRunner(configPath, true)
+    expect(evidence.status, `stdout:\n${evidence.stdout}\nstderr:\n${evidence.stderr}`).toBe(0)
+    const marker = evidence.stdout.match(/DSH_LOADER_RESULT (.+)$/mu)
+    expect(marker).not.toBeNull()
+    const summary = JSON.parse(marker![1]!) as { tools: string[] }
+    expect(summary.tools).toEqual([
+      'lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format',
+      'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols',
+    ])
   })
 
   it('rejects a Schemastery type error through the Loader for the expected reason', () => {

@@ -33,6 +33,7 @@ const config = {
       idleTimeoutMs: 0,
     },
   },
+  enableWriteTools: true,
   maxDiagnostics: 200,
   maxCompletionItems: 20,
   maxCodeActions: 50,

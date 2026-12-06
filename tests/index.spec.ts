@@ -68,11 +68,18 @@ const baseConfig = {
 /** The full eight-tool surface, sorted. */
 const ALL_TOOLS = ['lsp_code_action', 'lsp_completion', 'lsp_diagnostics', 'lsp_format', 'lsp_inlay_hints', 'lsp_rename', 'lsp_signature', 'lsp_symbols'].sort()
 
+/** The default read-only surface, sorted. */
+const READ_TOOLS = ['lsp_completion', 'lsp_diagnostics', 'lsp_inlay_hints', 'lsp_signature', 'lsp_symbols'].sort()
+
+/** The write-capable group that only enableWriteTools publishes, sorted. */
+const WRITE_TOOLS = ['lsp_code_action', 'lsp_format', 'lsp_rename'].sort()
+
 describe('lsp-actions apply', () => {
   it('fills every config default through the schemastery schema', () => {
     expect(Config({})).toMatchObject({
       servers: {},
       editor: { enabled: false, requestTimeoutMs: 60_000, diagnosticsCacheMaxFiles: 64 },
+      enableWriteTools: false,
       maxDiagnostics: 200,
       maxCompletionItems: 20,
       maxCodeActions: 50,
@@ -100,11 +107,25 @@ describe('lsp-actions apply', () => {
     // Positive control for the guard: an untouched fiber registers exactly as before.
     const fiber = { uid: 7 }
     const ctx = { ...fake.ctx, fiber }
-    await apply(ctx as never, { ...baseConfig, servers: {} })
+    await apply(ctx as never, { ...baseConfig, servers: {}, enableWriteTools: true })
     expect(fake.tools).toHaveLength(8)
   })
 
-  it('registers all eight tools even with empty servers and no seam; calls fail loudly as unavailable', async () => {    await apply(fake.ctx as never, baseConfig)
+  it('registers only the five read-only tools by default; the write group stays unpublished', async () => {
+    await apply(fake.ctx as never, baseConfig)
+    expect(fake.tools.map(tool => tool.name).sort()).toEqual(READ_TOOLS)
+    for (const name of WRITE_TOOLS) {
+      expect(fake.tools.find(tool => tool.name === name), `${name} must stay unregistered by default`).toBeUndefined()
+    }
+  })
+
+  it('registers all eight tools when enableWriteTools is true', async () => {
+    await apply(fake.ctx as never, { ...baseConfig, enableWriteTools: true })
+    expect(fake.tools.map(tool => tool.name).sort()).toEqual(ALL_TOOLS)
+  })
+
+  it('registers all eight tools even with empty servers and no seam; calls fail loudly as unavailable', async () => {
+    await apply(fake.ctx as never, { ...baseConfig, enableWriteTools: true })
     expect(fake.tools.map(tool => tool.name).sort()).toEqual(ALL_TOOLS)
     const tool = fake.tools.find(candidate => candidate.name === 'lsp_diagnostics')
     if (tool === undefined) throw new Error('lsp_diagnostics was not registered')
@@ -115,7 +136,7 @@ describe('lsp-actions apply', () => {
 
   it('registers all eight tools when the official seam is mounted, even with empty servers', async () => {
     fake = await recreate(fake, { lsp: { query: async () => ({ kind: 'diagnostics', diagnostics: [] }) } })
-    await apply(fake.ctx as never, baseConfig)
+    await apply(fake.ctx as never, { ...baseConfig, enableWriteTools: true })
     expect(fake.tools.map(tool => tool.name).sort()).toEqual(ALL_TOOLS)
   })
 
@@ -213,6 +234,7 @@ describe('lsp-actions apply', () => {
   it('serves a real end-to-end diagnostics call through the assembled plugin', async () => {
     await apply(fake.ctx as never, {
       ...baseConfig,
+      enableWriteTools: true,
       servers: { fixture: serverEntry(process.execPath, { '.ts': 'typescript' }, { args: [FIXTURE] }) },
     })
     expect(fake.tools.map(tool => tool.name).sort()).toEqual(ALL_TOOLS)
@@ -236,6 +258,7 @@ describe('lsp-actions apply', () => {
     output.on('data', (chunk: Buffer) => { received.push(chunk.toString('utf8')) })
     await apply(fake.ctx as never, {
       ...baseConfig,
+      enableWriteTools: true,
       editor: { enabled: true, requestTimeoutMs: 60_000, diagnosticsCacheMaxFiles: 4, input, output },
     } as never)
     expect(fake.tools.map(tool => tool.name).sort()).toEqual(ALL_TOOLS)

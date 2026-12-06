@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **The default tool surface is read-only.** A default mount now registers only the five read-only tools — `lsp_diagnostics`, `lsp_symbols`, `lsp_signature`, `lsp_inlay_hints`, and `lsp_completion` — so a fresh install cannot change files through the model-facing tools. The write-capable group (`lsp_format`, `lsp_rename`, `lsp_code_action`) registers only when the new `enableWriteTools: true` config is set (default `false`); formatting and rename keep writing through the official `fs/write-intent` waterfall and per-call sandbox policy, and code actions stay reference-only. `editor.enabled` continues to gate the editor protocol independently.
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
 
 ## [0.5.24] - 2026-11-22
