@@ -5,3 +5,4 @@ coverage/
 *.tgz
 upstream/coverage-out.txt
 .tmp/
+*.vsix

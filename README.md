@@ -224,6 +224,8 @@ a.ts:3:1  [Hint] hint
 
 [`examples/vscode/`](examples/vscode/) 附带**纯 UI** 扩展（侧栏：DSH 会话、诊断列表、quickfix 一键应用、点击定位、格式化）及其经 ACP 风格 JSON-RPC 连接的 headless 后端组合（`backend/cordis.yml`）。扩展不实现任何 LSP 逻辑——所有能力与每一笔写入都属于插件。安装步骤、设置项与动图录制脚本见 [`examples/vscode/README.md`](examples/vscode/README.md)。
 
+已构建的 VSIX：[dsh-lsp-actions-vscode-0.3.0.vsix](https://github.com/PerryLink/dsh-lsp-actions/releases/download/v0.5.26/dsh-lsp-actions-vscode-0.3.0.vsix) —— 下载后 `code --install-extension dsh-lsp-actions-vscode-0.3.0.vsix` 即可；暂未上架 Visual Studio Marketplace。
+
 ### 架构
 
 动作**优先走官方 seam**，未命中则回落插件自带的最小 stdio 客户端。seam 扩展已向上游提案（[`upstream/lsp-action-seam.patch`](upstream/lsp-action-seam.patch)，PR 描述见 [`upstream/PR-description.md`](upstream/PR-description.md)）；合入后插件无需改动即自动迁移——内置客户端停止被使用即可。内置客户端会保留为 `servers` 表的独立兜底。**编辑器协议**复用同一 runner、同一写入路径与同一权限机制。
