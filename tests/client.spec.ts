@@ -80,6 +80,7 @@ describe('LspActionClient against the fixture server', () => {
     try {
       const result = await client.diagnostics(server, request)
       expect(result.kind).toBe('diagnostics')
+      expect(result.source).toBe('pull')
       expect(result.diagnostics).toHaveLength(3)
       expect(result.diagnostics[0]).toEqual({
         severity: 1,
@@ -99,6 +100,7 @@ describe('LspActionClient against the fixture server', () => {
     const { request, server } = await prepare(client, fixtureServer(['--push-diag']))
     try {
       const result = await client.diagnostics(server, request)
+      expect(result.source).toBe('push')
       expect(result.diagnostics).toHaveLength(3)
       expect(result.diagnostics[1]?.message).toBe('fixture warning')
     } finally {
@@ -108,13 +110,50 @@ describe('LspActionClient against the fixture server', () => {
 
   it('reuses the last push batch for a second unchanged-text call (push-only)', async () => {
     const client = makeClient()
-    const { request, server } = await prepare(client, fixtureServer(['--push-diag']))
+    // The production default settle window: a cache hit must not wait it out.
+    const { request, server } = await prepare(client, fixtureServer(['--push-diag'], null, { diagnosticsSettleMs: 2_000 }))
     try {
       const first = await client.diagnostics(server, request)
       expect(first.diagnostics).toHaveLength(3)
+      expect(first.source).toBe('push')
+      const started = Date.now()
       const second = await client.diagnostics(server, request)
+      const elapsed = Date.now() - started
+      expect(second.source).toBe('cache')
       expect(second.diagnostics).toHaveLength(3)
       expect(second.diagnostics[1]?.message).toBe('fixture warning')
+      expect(elapsed).toBeLessThan(500)
+    } finally {
+      await client.disposeAll()
+    }
+  })
+
+  it('marks a settle deadline with no publish as unconfirmed, not clean (push-only)', async () => {
+    const client = makeClient()
+    const { request, server } = await prepare(client, fixtureServer(['--silent-push'], null, { diagnosticsSettleMs: 200, diagnosticsDebounceMs: 20 }))
+    try {
+      const first = await client.diagnostics(server, request)
+      expect(first.diagnostics).toEqual([])
+      expect(first.source).toBe('settle')
+      // A settle result is not cached as a clean answer: the next call settles again.
+      const second = await client.diagnostics(server, request)
+      expect(second.diagnostics).toEqual([])
+      expect(second.source).toBe('settle')
+    } finally {
+      await client.disposeAll()
+    }
+  })
+
+  it('invalidates the cached push batch when the document text changes', async () => {
+    const client = makeClient()
+    const { request, server } = await prepare(client, fixtureServer(['--push-diag'], null, { diagnosticsSettleMs: 300, diagnosticsDebounceMs: 20 }))
+    try {
+      const first = await client.diagnostics(server, request)
+      expect(first.source).toBe('push')
+      const changed = { ...request, source: { ...request.source, text: 'alpha\n    beta\ngamma\n    delta\n' } }
+      const second = await client.diagnostics(server, changed)
+      expect(second.diagnostics).toEqual([])
+      expect(second.source).toBe('settle')
     } finally {
       await client.disposeAll()
     }

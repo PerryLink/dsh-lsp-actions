@@ -40,6 +40,12 @@ describe('formatDiagnostics', () => {
   it('renders a no-result line for an empty list', () => {
     expect(formatDiagnostics('a.ts', [], 16_000)).toBe('No diagnostics reported for a.ts.')
   })
+
+  it('marks an empty settle result as unconfirmed, not clean', () => {
+    const text = formatDiagnostics('a.ts', [], 16_000, 'settle')
+    expect(text).toContain('No diagnostics were confirmed for a.ts')
+    expect(text).toContain('unconfirmed, not as a clean file')
+  })
 })
 
 describe('formatCompletionList', () => {
@@ -101,6 +107,16 @@ describe('presenters', () => {
     expect(view?.title).toBe('1 diagnostic in a.ts')
     const content = (view as { content?: Array<{ text: string }> }).content?.[0]?.text ?? ''
     expect(content).toContain('a.ts:4  [Error] boom [ts 2304]')
+  })
+
+  it('presents a settle result as unconfirmed instead of a clean file', () => {
+    const view = presentLspDiagnosticsResult({ file_path: 'a.ts' }, {
+      isError: false,
+      meta: { source: 'settle', diagnostics: [] },
+    } as unknown as ToolResult)
+    expect(view?.title).toBe('Diagnostics unconfirmed in a.ts')
+    const content = (view as { content?: Array<{ text: string }> }).content?.[0]?.text ?? ''
+    expect(content).toContain('unconfirmed, not as a clean file')
   })
 
   it('presents the column when the projection carries it, falling back to line-only for old logs', () => {

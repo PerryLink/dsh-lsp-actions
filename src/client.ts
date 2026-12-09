@@ -35,7 +35,7 @@ import {
   supportsTransientOpen,
 } from './translate.ts'
 import type { PositionDecoder, WirePositionEncoding, WireServerCapabilities } from './translate.ts'
-import type { LspActionResult, LspCodeActionsResult, LspCompletionResult, LspDiagnostic, LspDiagnosticsResult, LspEditsResult, LspInlayHintsResult, LspPosition, LspRange, LspRenameResult, LspSignaturesResult, LspSymbolsResult, LspTextEdit } from './vocabulary.ts'
+import type { LspActionResult, LspCodeActionsResult, LspCompletionResult, LspDiagnostic, LspDiagnosticsResult, LspDiagnosticsSource, LspEditsResult, LspInlayHintsResult, LspPosition, LspRange, LspRenameResult, LspSignaturesResult, LspSymbolsResult, LspTextEdit } from './vocabulary.ts'
 import { LspActionError } from './vocabulary.ts'
 import type { ResolvedServer } from './servers.ts'
 import { DEFAULT_MAX_DOCUMENT_BYTES } from './servers.ts'
@@ -82,6 +82,19 @@ interface RawRenameResult {
   readonly kind: 'rename'
   readonly edits: Record<string, LspTextEdit[]>
   readonly encoding: WirePositionEncoding
+}
+
+/** A push-path diagnostics answer plus how it was obtained. */
+interface PushedDiagnostics {
+  readonly diagnostics: LspDiagnostic[]
+  readonly source: LspDiagnosticsSource
+}
+
+/** The latest pushed batch for one document, stamped with the text it was produced from. */
+interface PushedBatch {
+  /** The document text the batch describes; undefined until the document was opened. */
+  readonly text: string | undefined
+  readonly diagnostics: LspDiagnostic[]
 }
 
 /**
@@ -518,9 +531,9 @@ export class LspActionInstance {
   private handshakeFailed = false
   private readonly ready: Promise<void>
   /** Latest pushed diagnostic batch per document URI (push-only servers). */
-  private readonly pushed = new Map<string, { text: string | undefined; diagnostics: LspDiagnostic[] }>()
+  private readonly pushed = new Map<string, PushedBatch>()
   /** Last batch handed to a caller, reused when the document text is unchanged. */
-  private readonly lastPushed = new Map<string, { text: string | undefined; diagnostics: LspDiagnostic[] }>()
+  private readonly lastPushed = new Map<string, PushedBatch>()
   private readonly pushWaiters = new Map<string, () => void>()
   /** Per-document text (and codec) for the resident open document, for push-path conversion. */
   private readonly openedDocs = new Map<string, { readonly text: string; readonly codec: PositionCodec | undefined }>()
@@ -609,13 +622,16 @@ export class LspActionInstance {
       this.assertSupports('diagnostics', request)
       const capabilities = this.requiredCapabilities()
       const pull = supportsPullDiagnostics(capabilities)
+      // A cache is only reusable when this call neither opens nor changes the document: after a
+      // didOpen/didChange a push may still be in flight, so the settle window must run.
+      const allowCache = this.isResidentUnchanged(request.source.fileUrl, request.source.text)
       return await this.withDocument(request, signal, async (uri) => {
         if (pull) {
           const payload = await this.sendRequest('textDocument/diagnostic', { textDocument: { uri } }, signal)
-          return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(payload, this.decodeFor(request.source.text)) } as const
+          return { kind: 'diagnostics', diagnostics: normalizeDiagnostics(payload, this.decodeFor(request.source.text)), source: 'pull' } as const
         }
-        const diagnostics = await this.waitForPushedDiagnostics(uri, request.source.text, signal)
-        return { kind: 'diagnostics', diagnostics } as const
+        const pushed = await this.waitForPushedDiagnostics(uri, request.source.text, signal, allowCache)
+        return { kind: 'diagnostics', diagnostics: pushed.diagnostics, source: pushed.source } as const
       })
     })
   }
@@ -654,8 +670,9 @@ export class LspActionInstance {
     return this.runSerialized(signal, async () => {
       await this.readyGate(signal)
       this.assertSupports('codeAction', request)
+      const allowCache = this.isResidentUnchanged(request.source.fileUrl, request.source.text)
       return await this.withDocument(request, signal, async (uri) => {
-        const diagnostics = await this.collectDiagnostics(uri, request, signal)
+        const diagnostics = await this.collectDiagnostics(uri, request, signal, allowCache)
         const range = request.range ?? firstDiagnosticRange(diagnostics) ?? documentRange(request.source.text)
         const encode = this.encodeAll(request.source.text)
         const payload = await this.sendRequest('textDocument/codeAction', {
@@ -774,13 +791,13 @@ export class LspActionInstance {
   }
 
   /** Collect this document's diagnostics for a code-action context (pull or push-settle). */
-  private async collectDiagnostics(uri: string, request: ActionRequest, signal: AbortSignal | undefined): Promise<LspDiagnostic[]> {
+  private async collectDiagnostics(uri: string, request: ActionRequest, signal: AbortSignal | undefined, allowCache: boolean): Promise<LspDiagnostic[]> {
     const capabilities = this.requiredCapabilities()
     if (supportsPullDiagnostics(capabilities)) {
       const payload = await this.sendRequest('textDocument/diagnostic', { textDocument: { uri } }, signal)
       return normalizeDiagnostics(payload, this.decodeFor(request.source.text))
     }
-    return await this.waitForPushedDiagnostics(uri, request.source.text, signal)
+    return (await this.waitForPushedDiagnostics(uri, request.source.text, signal, allowCache)).diagnostics
   }
 
   /** The codec for one document, or undefined when the server speaks utf-16. */
@@ -865,6 +882,7 @@ export class LspActionInstance {
         }
         this.residentDocs.set(key, { version: 1, text: request.source.text })
         this.lastPushed.delete(key)
+        this.pushed.delete(key)
       } else if (resident.text !== request.source.text) {
         try {
           await abortable(this.connection.notify('textDocument/didChange', {
@@ -878,6 +896,7 @@ export class LspActionInstance {
         resident.version += 1
         resident.text = request.source.text
         this.lastPushed.delete(key)
+        this.pushed.delete(key)
       }
       // Remember the open text so push notifications (publishDiagnostics) can be decoded from
       // the server's position encoding; it persists for the instance's lifetime.
@@ -918,15 +937,23 @@ export class LspActionInstance {
   }
 
   /**
-   * Collect push-only diagnostics for one URI: the LATEST batch wins. Batches replace each other
-   * (per LSP push semantics) while the settle window is open, and each push resets a short quiet
-   * period (`diagnosticsDebounceMs`), so a server that publishes partial then complete batches
-   * yields the complete one; the settle deadline resolves whatever is latest (empty when nothing
-   * arrived).
+   * Collect push-only diagnostics for one URI. A batch already cached for the current document
+   * text resolves immediately as `cache`: push-only servers (tsls included) do not republish an
+   * unchanged document, so waiting the settle window again would only add latency. With no cached
+   * batch, the LATEST incoming batch wins — batches replace each other (per LSP push semantics)
+   * while the settle window is open, and each push resets a short quiet period
+   * (`diagnosticsDebounceMs`), so a partial-then-complete publish yields the complete one. The
+   * result names its provenance: `push` when a batch arrived during this call, `settle` when the
+   * deadline expired without one (unconfirmed, never evidence of a clean file).
    */
-  private waitForPushedDiagnostics(uri: string, text: string, signal?: AbortSignal): Promise<LspDiagnostic[]> {
+  private waitForPushedDiagnostics(uri: string, text: string, signal: AbortSignal | undefined, allowCache: boolean): Promise<PushedDiagnostics> {
+    if (signal?.aborted) return Promise.reject(signal.reason)
     const key = normalizeFileUri(uri)
-    return new Promise<LspDiagnostic[]>((resolve, reject) => {
+    if (allowCache) {
+      const cached = this.cachedPushedBatch(key, text)
+      if (cached !== undefined) return Promise.resolve({ diagnostics: cached, source: 'cache' })
+    }
+    return new Promise<PushedDiagnostics>((resolve, reject) => {
       const settle = AbortSignal.timeout(this.spec.diagnosticsSettleMs)
       const fused = signal === undefined ? settle : AbortSignal.any([signal, settle])
       let done = false
@@ -942,16 +969,14 @@ export class LspActionInstance {
           reject(signal.reason)
           return
         }
-        if (batch !== undefined) {
+        // The batch must describe the text this call asked about: a push still in flight for a
+        // previous didChange version is not an answer for the current document.
+        if (batch !== undefined && batch.text === text) {
           this.lastPushed.set(key, batch)
-          resolve(batch.diagnostics)
+          resolve({ diagnostics: batch.diagnostics, source: 'push' })
           return
         }
-        // Push-only servers (tsls included) do not republish for an unchanged
-        // document, so the second call used to resolve to []. Reuse the last
-        // batch only when the text it was produced from is still the same.
-        const cached = this.lastPushed.get(key)
-        resolve(cached !== undefined && cached.text === text ? cached.diagnostics : [])
+        resolve({ diagnostics: [], source: 'settle' })
       }
       // A push resets the quiet period: keep collecting while the server is still talking.
       const onPush = (): void => {
@@ -966,6 +991,28 @@ export class LspActionInstance {
       this.pushWaiters.set(key, onPush)
       fused.addEventListener('abort', takeLatest, { once: true })
     })
+  }
+
+  /**
+   * The cached batch for a document whose text still matches, or undefined. The newest pending
+   * batch wins over the one handed out previously; consuming it promotes it, so the next call
+   * hits the same fast path. Text equality is the document stamp: exact (no hash collision) and
+   * already resident for the open document.
+   */
+  private cachedPushedBatch(key: string, text: string): LspDiagnostic[] | undefined {
+    const pending = this.pushed.get(key)
+    if (pending !== undefined && pending.text === text) {
+      this.pushed.delete(key)
+      this.lastPushed.set(key, pending)
+      return pending.diagnostics
+    }
+    const cached = this.lastPushed.get(key)
+    return cached !== undefined && cached.text === text ? cached.diagnostics : undefined
+  }
+
+  /** Whether the document is already open with exactly this text (so no didOpen/didChange runs). */
+  private isResidentUnchanged(uri: string, text: string): boolean {
+    return this.residentDocs.get(normalizeFileUri(uri))?.text === text
   }
 
   private onNotification(method: string, params: unknown): void {

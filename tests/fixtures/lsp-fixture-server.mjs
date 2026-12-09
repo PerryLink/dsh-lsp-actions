@@ -3,7 +3,7 @@
  * completion items, and space→tab formatting edits, with flags for failure and hang behavior so
  * client tests exercise real process, framing, and teardown paths.
  *
- * Usage: node lsp-fixture-server.mjs [--push-diag] [--multi-push] [--hang] [--malformed-format]
+ * Usage: node lsp-fixture-server.mjs [--push-diag] [--multi-push] [--silent-push] [--hang] [--malformed-format]
  *   [--fail-start] [--no-completion] [--sync-none] [--ask-config] [--utf8]
  *   [--fail-first-time <marker>] [--count-spawns <marker>]
  *   [--rename-multi-file] [--rename-file-ops] [--no-rename-symbol] [--no-prepare-rename]
@@ -15,6 +15,8 @@ import { appendFileSync, existsSync, writeFileSync } from 'node:fs'
 const args = new Set(process.argv.slice(2))
 const pushDiag = args.has('--push-diag') || args.has('--multi-push')
 const multiPush = args.has('--multi-push')
+// Push-only capabilities without ever publishing: the settle deadline is the only way out.
+const silentPush = args.has('--silent-push')
 const hang = args.has('--hang')
 const malformedFormat = args.has('--malformed-format')
 const noCompletion = args.has('--no-completion')
@@ -195,7 +197,7 @@ function handle(id, method, params) {
           signatureHelpProvider: { triggerCharacters: ['('] },
           inlayHintProvider: true,
           renameProvider: true,
-          ...pushDiag ? {} : { diagnosticProvider: { interFileDependencies: false, workspaceDiagnostics: false } },
+          ...pushDiag || silentPush ? {} : { diagnosticProvider: { interFileDependencies: false, workspaceDiagnostics: false } },
         },
       })
       return

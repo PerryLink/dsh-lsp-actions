@@ -130,7 +130,24 @@ export interface LspInlayHint {
 }
 
 /** The closed result unions: one kind per action, matching the proposed seam vocabulary. */
-export type LspDiagnosticsResult = { readonly kind: 'diagnostics'; readonly diagnostics: readonly LspDiagnostic[] }
+/**
+ * How a diagnostics result was obtained:
+ * - `pull`: the server answered a synchronous `textDocument/diagnostic` request;
+ * - `push`: a `publishDiagnostics` batch arrived while the call was waiting;
+ * - `cache`: the latest batch was reused because the document text is unchanged;
+ * - `settle`: the settle window expired without any publish for this document, so the result is
+ *   unconfirmed — an empty list is not evidence that the file is clean.
+ *
+ * Omitted for a mounted `ctx.lsp` seam, whose result carries no plugin-side provenance.
+ */
+export type LspDiagnosticsSource = 'pull' | 'push' | 'cache' | 'settle'
+
+export type LspDiagnosticsResult = {
+  readonly kind: 'diagnostics'
+  readonly diagnostics: readonly LspDiagnostic[]
+  /** Provenance, set by the plugin's own client (push path) and absent for seam results. */
+  readonly source?: LspDiagnosticsSource
+}
 export type LspEditsResult = { readonly kind: 'edits'; readonly edits: readonly LspTextEdit[] }
 export type LspCompletionResult = { readonly kind: 'completion'; readonly items: readonly LspCompletionItem[] }
 export type LspCodeActionsResult = { readonly kind: 'codeActions'; readonly items: readonly LspCodeActionItem[] }

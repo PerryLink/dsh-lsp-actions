@@ -7,6 +7,7 @@
  */
 
 import type { GenericCallView, GenericResultView, DiffResultView, ToolResult } from '@deepseek-ai/dsh-tools'
+import type { LspDiagnosticsSource } from './vocabulary.ts'
 
 /** Severity labels, indexed by LSP DiagnosticSeverity (1..4). */
 const SEVERITY_LABELS = ['', 'Error', 'Warning', 'Information', 'Hint'] as const
@@ -26,6 +27,8 @@ export function symbolKindLabel(kind: number): string {
 
 /** Projected metadata shapes persisted with the session log (pure projections of canonical values). */
 export interface DiagnosticsCardMeta {
+  /** How the answer was obtained; absent for results persisted before provenance existed. */
+  readonly source?: LspDiagnosticsSource
   readonly diagnostics: readonly {
     readonly line: number
     readonly character?: number
@@ -70,6 +73,7 @@ export interface RenameCardMeta {
  * @param filePath - the diagnosed file (all diagnostics belong to it).
  * @param diagnostics - the already count-capped diagnostics (the canonical schema's projection).
  * @param maxResultChars - the complete rendered-text cap, including truncation metadata.
+ * @param source - how the answer was obtained; a `settle` result is unconfirmed, not clean.
  * @returns the rendered text; a distinct no-result line when there are none.
  */
 export function formatDiagnostics(
@@ -82,8 +86,18 @@ export function formatDiagnostics(
     code?: string | number
   }[],
   maxResultChars: number,
+  source?: LspDiagnosticsSource,
 ): string {
-  if (diagnostics.length === 0) return boundResult(`No diagnostics reported for ${filePath}.`, maxResultChars, 'diagnostics')
+  if (diagnostics.length === 0) {
+    if (source === 'settle') {
+      return boundResult(
+        `No diagnostics were confirmed for ${filePath}: the settle window expired before any publish arrived. Treat this as unconfirmed, not as a clean file.`,
+        maxResultChars,
+        'diagnostics',
+      )
+    }
+    return boundResult(`No diagnostics reported for ${filePath}.`, maxResultChars, 'diagnostics')
+  }
   const lines = diagnostics.map((diagnostic) => {
     const line = diagnostic.range.start.line + 1
     const character = diagnostic.range.start.character + 1
@@ -345,6 +359,13 @@ export function presentLspDiagnosticsResult(_args: DiagnosticsToolArgs, result: 
   const meta = result.meta as Partial<DiagnosticsCardMeta> | undefined
   if (meta === undefined || !Array.isArray(meta.diagnostics)) return undefined
   if (meta.diagnostics.length === 0) {
+    if (meta.source === 'settle') {
+      return {
+        card: 'generic',
+        title: `Diagnostics unconfirmed in ${_args.file_path}`,
+        content: [{ type: 'text', text: 'No diagnostics arrived before the settle window expired. Treat this as unconfirmed, not as a clean file.' }],
+      }
+    }
     return { card: 'generic', title: `0 diagnostics in ${_args.file_path}`, content: [{ type: 'text', text: 'No diagnostics reported.' }] }
   }
   const lines = meta.diagnostics.map((diagnostic) => {

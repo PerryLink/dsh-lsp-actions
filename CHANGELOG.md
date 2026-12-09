@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.5.26] - 2026-12-09
+
+### Fixed
+
+- **Diagnostics now report provenance, and an unchanged file answers from the push cache instead of waiting out the settle window (issue #37).** `lsp_diagnostics` results carry an additive `source` field: `push` when a `publishDiagnostics` batch arrived during the call, `cache` when the latest batch was reused because the document text is unchanged, `pull` for a synchronous server answer, and `settle` when the diagnostics settle window expired without a publish. A settle result is rendered and presented as unconfirmed rather than clean, so an empty list is no longer indistinguishable from "the push never arrived". A second call on unchanged text now returns immediately with `source: "cache"` instead of paying the full `diagnosticsSettleMs` window (2 s by default), and `didOpen`/`didChange` invalidates both the pending and the last-handed-out batches.
+
 ## [0.5.25] - 2026-12-09
 
 ### Changed

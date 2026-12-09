@@ -8,7 +8,7 @@ import { registerCompletionTool, registerDiagnosticsTool, registerFormatTool, re
 import { FormatSandboxController } from '../src/sandbox.ts'
 import { createFakeContext, disposeFakeContext, fakeExec } from './helpers/fake-ctx.ts'
 import type { FakeContext } from './helpers/fake-ctx.ts'
-import type { LspActionResult, LspDiagnostic, LspTextEdit } from '../src/vocabulary.ts'
+import type { LspActionResult, LspDiagnostic, LspDiagnosticsSource, LspTextEdit } from '../src/vocabulary.ts'
 
 const diagnostic = (line: number, severity: number, message: string): LspDiagnostic => ({
   severity,
@@ -25,7 +25,7 @@ const edit = (line: number, oldText: string, newText: string): LspTextEdit => ({
 
 /** A canned runner that records every request and answers each op from its fixed result. */
 function fakeRunner(results: {
-  diagnostics?: { kind: 'diagnostics'; diagnostics: LspDiagnostic[] }
+  diagnostics?: { kind: 'diagnostics'; diagnostics: LspDiagnostic[]; source?: LspDiagnosticsSource }
   formatDocument?: { kind: 'edits'; edits: LspTextEdit[] }
   completion?: {
     kind: 'completion'
@@ -154,6 +154,23 @@ describe('lsp_diagnostics tool', () => {
     const value = await tool.execute({ file_path: 'a.ts' }, fakeExec(workspace)) as { kind: string; diagnostics: unknown[] }
     const blocks = tool.output.render({ file_path: 'a.ts' }, value)
     expect(blocks[0]).toEqual({ type: 'text', text: `No diagnostics reported for a.ts.` })
+  })
+
+  it('projects the push provenance and marks a settle result unconfirmed', async () => {
+    const { runner } = fakeRunner({ diagnostics: { kind: 'diagnostics', diagnostics: [], source: 'settle' } })
+    registerDiagnosticsTool(fake.ctx as never, runner, CONFIG)
+    const tool = toolByName(fake, 'lsp_diagnostics')
+    const value = await tool.execute({ file_path: 'a.ts' }, fakeExec(workspace)) as {
+      kind: string
+      diagnostics: unknown[]
+      source?: string
+      total: number
+    }
+    expect(value.total).toBe(0)
+    expect(value.source).toBe('settle')
+    const blocks = tool.output.render({ file_path: 'a.ts' }, value)
+    const text = blocks.map(block => (block as { text: string }).text).join('\n')
+    expect(text).toContain('unconfirmed, not as a clean file')
   })
 
   it('fails as LSP_ACTION_WORKSPACE_REQUIRED without a session cwd', async () => {

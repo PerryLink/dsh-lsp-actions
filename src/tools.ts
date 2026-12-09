@@ -77,7 +77,7 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
   ctx.tools.register(defineTool({
     name: 'lsp_diagnostics',
     description:
-      'Request compiler/analyzer diagnostics (errors, warnings, hints) for a file from its language server. Returns severity, zero-based range, message, and source per diagnostic, capped at maxDiagnostics. Read-only.',
+      'Request compiler/analyzer diagnostics (errors, warnings, hints) for a file from its language server. Returns severity, zero-based range, message, and source per diagnostic, capped at maxDiagnostics. The result carries a provenance `source`: "push" when a publishDiagnostics batch arrived during the call, "cache" when the latest batch was reused because the file text is unchanged, "pull" for a synchronous server answer, and "settle" when the settle window expired with no publish — a settle result is unconfirmed and must not be treated as a clean file. Read-only.',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file to diagnose, relative to the workspace or absolute.' },
     },
@@ -105,10 +105,16 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
           },
           truncated: { type: 'boolean', required: true },
           total: { type: 'integer', required: true },
+          source: {
+            type: 'string',
+            description: 'Provenance of this diagnostics answer: "push" (a publish arrived during the call), "cache" (the latest batch was reused because the file text is unchanged), "pull" (a synchronous server answer), or "settle" (the settle window expired with no publish — unconfirmed, not clean). Absent when a mounted ctx.lsp seam served the call.',
+            enum: ['pull', 'push', 'cache', 'settle'],
+          },
         },
       },
-      render: (_args, value) => [{ type: 'text', text: formatDiagnostics(value.file_path, value.diagnostics, config.maxResultChars) }],
+      render: (_args, value) => [{ type: 'text', text: formatDiagnostics(value.file_path, value.diagnostics, config.maxResultChars, value.source) }],
       presentationMeta: (_args, value) => ({
+        ...value.source === undefined ? {} : { source: value.source },
         diagnostics: value.diagnostics.map((diagnostic: { severity: number; range: { start: LspPosition }; message: string; source?: string; code?: string | number }) => ({
           line: diagnostic.range.start.line + 1,
           character: diagnostic.range.start.character + 1,
@@ -132,6 +138,7 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
         diagnostics: capped.map(projectDiagnostic),
         truncated: result.diagnostics.length > capped.length,
         total: result.diagnostics.length,
+        ...result.source === undefined ? {} : { source: result.source },
       }
     },
     presentCall: presentLspDiagnosticsCall,
