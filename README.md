@@ -7,13 +7,13 @@
 
 # dsh-lsp-actions
 
-当前版本 `0.5.26`。
+当前版本 `0.5.27`。
 
 **让 agent 在真实语言服务器上写代码、改代码——诊断、格式化、补全、代码动作、符号、签名、内联提示与重命名一步到位。**
 
 面向 DeepSeek Harness 的 LSP 动作面：官方、`ctx.lsp` seam 负责导航，本插件补齐动作闭环，并附带稳定的编辑器 action 协议（`lsp.actions.*`），让 VS Code 等编辑器直接把它当 IDE 后端。
 
-最近一次核验：DeepSeek Harness `dsh-v0.2.3-alpha.4`（2026-12-05）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-alpha.1`（2026-12-12）。
 
 [安装](#三步上手) · [配置](#配置) · [FAQ](#faq) · [简体中文](README.md) · [English](README.en.md) · [Español](README.es.md) · [Português](README.pt.md) · [हिन्दी](README.hi.md)
 
@@ -224,7 +224,7 @@ a.ts:3:1  [Hint] hint
 
 [`examples/vscode/`](examples/vscode/) 附带**纯 UI** 扩展（侧栏：DSH 会话、诊断列表、quickfix 一键应用、点击定位、格式化）及其经 ACP 风格 JSON-RPC 连接的 headless 后端组合（`backend/cordis.yml`）。扩展不实现任何 LSP 逻辑——所有能力与每一笔写入都属于插件。安装步骤、设置项与动图录制脚本见 [`examples/vscode/README.md`](examples/vscode/README.md)。
 
-已构建的 VSIX：[dsh-lsp-actions-vscode-0.3.0.vsix](https://github.com/PerryLink/dsh-lsp-actions/releases/download/v0.5.26/dsh-lsp-actions-vscode-0.3.0.vsix) —— 下载后 `code --install-extension dsh-lsp-actions-vscode-0.3.0.vsix` 即可；暂未上架 Visual Studio Marketplace。
+已构建的 VSIX：[dsh-lsp-actions-vscode-0.3.0.vsix](https://github.com/PerryLink/dsh-lsp-actions/releases/download/v0.5.27/dsh-lsp-actions-vscode-0.3.0.vsix) —— 下载后 `code --install-extension dsh-lsp-actions-vscode-0.3.0.vsix` 即可；暂未上架 Visual Studio Marketplace。
 
 ### 架构
 
