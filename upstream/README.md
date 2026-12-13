@@ -19,16 +19,16 @@ unaffected (the vocabulary is still the four operations), the drift is docs/READ
 plus the LSP stdio translate/test files:
 
 ```
-docs/capability-seams.md:463          packages/lsp/lsp-stdio/README.zh.md:28
+docs/capability-seams.md:463          packages/lsp/lsp-stdio/README-zh.md:28
 docs/subsystems/README.md:34          packages/lsp/lsp-stdio/src/translate.ts:1
 docs/subsystems/lsp.i18n.yaml:2       packages/lsp/lsp-stdio/tests/instance.spec.ts:10
 docs/subsystems/lsp.md:1              packages/lsp/lsp/README.i18n.yaml:2
 docs/subsystems/lsp.zh.md:1           packages/lsp/lsp/README.md:2
 packages/extensions/tool-cordis/src/api-catalog.ts:3317
-packages/lsp/README.i18n.yaml:2       packages/lsp/lsp/README.zh.md:2
+packages/lsp/README.i18n.yaml:2       packages/lsp/lsp/README-zh.md:2
 packages/lsp/README.md:10             packages/lsp/tool-lsp/README.i18n.yaml:2
-packages/lsp/README.zh.md:10          packages/lsp/tool-lsp/README.md:10
-packages/lsp/lsp-stdio/README.i18n.yaml:2   packages/lsp/tool-lsp/README.zh.md:10
+packages/lsp/README-zh.md:10          packages/lsp/tool-lsp/README.md:10
+packages/lsp/lsp-stdio/README.i18n.yaml:2   packages/lsp/tool-lsp/README-zh.md:10
 packages/lsp/lsp-stdio/README.md:28   scripts/gen-doc-graphs.ts:537
 ```
 
