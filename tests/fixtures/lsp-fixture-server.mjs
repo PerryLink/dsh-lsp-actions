@@ -341,11 +341,25 @@ function handle(id, method, params) {
         activeParameter: 0,
       })
       return
-    case 'textDocument/inlayHint':
+    case 'textDocument/inlayHint': {
+      // `InlayHintParams.range` is required by the protocol: strict servers (the C# one in #41)
+      // reject a request that omits it instead of guessing. The tracked value lets tests assert
+      // which range the client actually sent.
+      const range = params.range
+      track(
+        'inlayHint',
+        params.textDocument?.uri,
+        range === undefined ? 'none' : `${range.start.line}:${range.start.character}-${range.end.line}:${range.end.character}`,
+      )
+      if (range === undefined) {
+        respondError(id, 'textDocument/inlayHint requires a range')
+        return
+      }
       respond(id, [
         { position: { line: 1, character: 0 }, label: [{ value: ': ' }, { value: 'number' }], kind: 1, paddingLeft: true },
       ])
       return
+    }
     case 'textDocument/prepareRename':
       if (noPrepareRename) {
         respondError(id, 'prepareRename not supported by the fixture')

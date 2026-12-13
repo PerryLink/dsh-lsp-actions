@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Inlay hints no longer fail on servers that require a range (issue #41).** `lsp_inlay_hints` now falls back to the whole-document range when the caller omits `range`, matching the code-action fallback, so strict servers that reject a missing `InlayHintParams.range` answer with the file's hints instead of an internal error. An explicit range is forwarded unchanged.
+
 ## [0.5.28] - 2026-12-12
 
 

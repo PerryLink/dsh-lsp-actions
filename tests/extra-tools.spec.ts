@@ -16,7 +16,7 @@ const config = {
   servers: {
     fixture: {
       command: process.execPath,
-      args: [FIXTURE],
+      args: [FIXTURE, '--track-sync', '.lsp-track'],
       extensionToLanguage: { '.ts': 'typescript' },
       fileGlobs: [],
       projectMarkers: [],
@@ -154,6 +154,12 @@ describe('lsp_signature against the fixture server', () => {
 })
 
 describe('lsp_inlay_hints against the fixture server', () => {
+  /** The fixture's tracked `inlayHint` lines: `inlayHint:<uri>:<startLine>:<startChar>-<endLine>:<endChar>`. */
+  async function inlayHintTrack(): Promise<string[]> {
+    const lines = (await readFile(join(workspace, '.lsp-track'), 'utf8')).split('\n')
+    return lines.filter(line => line.startsWith('inlayHint:'))
+  }
+
   it('reports joined multi-part labels with kinds', async () => {
     const value = await tool('lsp_inlay_hints').execute({ file_path: 'a.ts' }, fakeExec(workspace)) as {
       kind: string
@@ -163,6 +169,27 @@ describe('lsp_inlay_hints against the fixture server', () => {
     expect(value.items[0]?.label).toBe(': number')
     expect(value.items[0]?.kind).toBe(1)
     expect(value.items[0]?.position.line).toBe(1)
+  })
+
+  it('defaults a missing range to the whole document (issue #41)', async () => {
+    const value = await tool('lsp_inlay_hints').execute({ file_path: 'a.ts' }, fakeExec(workspace)) as {
+      kind: string
+      items: Array<{ label: string }>
+    }
+    expect(value.kind).toBe('inlayHints')
+    expect(value.items[0]?.label).toBe(': number')
+    // 'alpha\n    beta\ngamma\n' is four lines, so the whole-document range is 0:0-3:0.
+    expect(await inlayHintTrack()).toEqual([expect.stringMatching(/^inlayHint:.*\/a\.ts:0:0-3:0$/u)])
+  })
+
+  it('forwards an explicit range unchanged', async () => {
+    const value = await tool('lsp_inlay_hints').execute({
+      file_path: 'a.ts',
+      range: { start: { line: 1, character: 1 }, end: { line: 2, character: 1 } },
+    }, fakeExec(workspace)) as { kind: string; items: unknown[] }
+    expect(value.kind).toBe('inlayHints')
+    expect(value.items.length).toBeGreaterThan(0)
+    expect(await inlayHintTrack()).toEqual([expect.stringMatching(/^inlayHint:.*\/a\.ts:0:0-1:0$/u)])
   })
 
   it('forwards a one-based range as a zero-based wire range', async () => {

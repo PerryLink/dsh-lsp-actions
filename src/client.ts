@@ -745,9 +745,12 @@ export class LspActionInstance {
       await this.readyGate(signal)
       this.assertSupports('inlayHint', request)
       return await this.withDocument(request, signal, async (uri) => {
+        // `InlayHintParams.range` is a required protocol field; a caller that names only a file
+        // still gets the whole document, the same fallback the code-action request uses.
+        const range = request.range ?? documentRange(request.source.text)
         const payload = await this.sendRequest('textDocument/inlayHint', {
           textDocument: { uri },
-          ...request.range === undefined ? {} : { range: this.encodeRange(request.source.text, request.range) },
+          range: this.encodeRange(request.source.text, range),
         }, signal)
         return { kind: 'inlayHints', items: normalizeInlayHints(payload, this.decodeFor(request.source.text)) } as const
       })
@@ -1136,7 +1139,7 @@ function firstDiagnosticRange(diagnostics: readonly LspDiagnostic[]): LspRange |
   return diagnostics[0]?.range
 }
 
-/** The whole-document range, for a code-action request with neither a range nor diagnostics. */
+/** The whole-document range, for a request that did not narrow one (code actions, inlay hints). */
 function documentRange(text: string): LspRange {
   const lines = text.split('\n')
   return {
