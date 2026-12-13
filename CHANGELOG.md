@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Docs: the Spanish, Portuguese and Hindi READMEs now state the current version (`0.5.31`) like the Chinese and English ones; the sync gate checked sections and install commands but not the version line, so the three translations had drifted without a line at all. Docs only, no API change.
+
 ## [0.5.31] - 2026-12-13
 
 ### Changed

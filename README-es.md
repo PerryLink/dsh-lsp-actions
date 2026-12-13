@@ -7,6 +7,8 @@
 
 # dsh-lsp-actions
 
+Versión actual `0.5.31`.
+
 **Deja que tu agente escriba y corrija código contra servidores de lenguaje reales: diagnósticos, formato, autocompletado, acciones de código, símbolos, ayuda de firma, sugerencias en línea y renombrado en una sola superficie de acciones.**
 
 La superficie de acciones LSP para DeepSeek Harness: el seam oficial, `ctx.lsp` cubre la navegación, este plugin completa el bucle de acciones y el protocolo estable de acciones del editor (`lsp.actions.*`) permite que editores como VS Code lo usen como backend de IDE.
