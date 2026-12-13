@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-zh-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-zh-light.webp" width="100%" alt="dsh-lsp-actions：八个工具与编辑器协议共用一条 ActionRunner——诊断、格式化、补全、代码动作、符号、签名、内联提示与重命名，各自对应真实语言服务器方法；六个只读，两个写盘">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png" width="100%" alt="dsh-lsp-actions 真实工具结果卡片：DeepSeek Harness Web UI 中 lsp_diagnostics 工具调用展开后的输入参数与工具真实返回的诊断结果（retrieval.ts:2:2 [Error] fixture error / 3:1 [Warning] fixture warning / 4:1 [Information] fixture info；同一轮还真实执行了 lsp_code_action 与 lsp_completion，全部为只读）">
+
+<sub>真实截图（2026-12-13，DSH <code>dsh-v0.3.0-rc.1</code>）：Web UI 对 <code>lsp_diagnostics</code> 工具结果的真实渲染——输入是文件路径，输出是工具经真实 stdio 语言服务器往返后返回的诊断（1 条 Error、1 条 Warning、1 条 Information，含服务端来源）。会话由真实工具输出构造成 fixture，再交给宿主读取与渲染，非示意图。</sub>
 
 # dsh-lsp-actions
 
-当前版本 `0.5.31`。
+当前版本 `0.5.32`。
 
 **让 agent 在真实语言服务器上写代码、改代码——诊断、格式化、补全、代码动作、符号、签名、内联提示与重命名一步到位。**
 
@@ -413,6 +412,8 @@ scripts/        构建产物修补与机械门禁（readme 同步 / self-contain
 upstream/       seam 扩展的上游提案（补丁 + PR 描述）
 verify/         编辑器后端的冒烟脚本与 scratch 组合
 ```
+
+README 的 hero 已换成**真实工具结果截图** `docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png`：工具在仓内真实输入（自带 test fixtures / 文档）上的真实输出经 `make-session.mjs` 构造成宿主校验通过的 v4 会话 fixture，再由隔离 `DSH_HOME` 中的 DSH v0.3.0-rc.1 Web UI 渲染并用 Playwright 截图（2026-12-13；采集管线见 [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md)，本批 spec / fixture / facts / 断言归档在 `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/`）。程序生成的旧 hero、流程图与演示图保留在 `docs/assets/` 供外链使用。
 
 配图由 [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) 程序化生成（Pillow 出 1440×576 的 hero WebP，深浅 × 中英四版；手写 1100×660 的 SVG 请求-回传环），可重复执行。
 

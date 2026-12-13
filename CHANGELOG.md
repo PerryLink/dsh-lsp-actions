@@ -6,6 +6,12 @@
 
 - Docs: the Spanish, Portuguese and Hindi READMEs now state the current version (`0.5.31`) like the Chinese and English ones; the sync gate checked sections and install commands but not the version line, so the three translations had drifted without a line at all. Docs only, no API change.
 
+## [0.5.32] - 2026-12-13
+
+### Changed
+
+- Docs: the five-language README hero is now a **real tool-result-card screenshot** instead of an illustrative banner — `docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png`, captured with Playwright from the live DeepSeek Harness `dsh-v0.3.0-rc.1` Web UI rendering a fixture session whose tool results are this plugin's genuine `lsp_diagnostics` / `lsp_code_action` / `lsp_completion` output against the repository's own stdio LSP fixture server (1 Error + 1 Warning + 1 Information, each with its source; reference-only code actions and completion items). `capture.json` and `screenshots.json` record the capture as `real: true` together with the session fixture, generation command, selectors, assertions and sha256. README version lines synced to 0.5.32. Generated banner/flow/demo images stay in docs/assets. No code/API change.
+
 ## [0.5.31] - 2026-12-13
 
 ### Changed

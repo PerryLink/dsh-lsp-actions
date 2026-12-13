@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: eight tools and the editor protocol share one ActionRunner — diagnostics, format, completion, code action, symbols, signature, inlay hints and rename each map to a real language-server method; six read-only, two write">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png" width="100%" alt="dsh-lsp-actions real tool-result card: the lsp_diagnostics call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real diagnostics result (retrieval.ts:2:2 [Error] fixture error / 3:1 [Warning] fixture warning / 4:1 [Information] fixture info; the same turn also runs real lsp_code_action and lsp_completion calls, all read-only)">
+
+<sub>Real screenshot (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): the Web UI rendering of the <code>lsp_diagnostics</code> tool result — the file path as input and the diagnostics the tool returns from a real stdio language-server round trip (1 Error, 1 Warning, 1 Information, each with its source). The session is a fixture built from the real tool outputs and loaded by the host, not a mockup.</sub>
 
 # dsh-lsp-actions
 
-Current version `0.5.31`.
+Current version `0.5.32`.
 
 **Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.**
 
@@ -411,6 +410,8 @@ scripts/        build-artifact fixes and mechanical gates (readme sync / self-co
 upstream/       upstream proposal for the seam extension (patch + PR description)
 verify/         editor-backend smoke scripts and scratch composition
 ```
+
+The README hero is now a **real tool-result-card screenshot**, `docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png`: the tool's genuine output on the repository's real input (shipped test fixtures / documents) was turned by `make-session.mjs` into a host-validated v4 session fixture, rendered by the DSH v0.3.0-rc.1 Web UI in an isolated `DSH_HOME`, and captured with Playwright (2026-12-13; capture pipeline: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md); this batch's specs / fixtures / facts / assertions are archived under `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/`). The generated older hero, flow and demo images stay in `docs/assets/` for external links.
 
 The README images are generated programmatically by [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) (Pillow builds the 1440×576 hero WebP in four variants — light/dark × zh/en — plus a hand-written 1100×660 SVG request/response round trip) and are safe to re-run.
 

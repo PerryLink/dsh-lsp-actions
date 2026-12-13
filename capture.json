@@ -14,5 +14,44 @@
     "gifSeconds": 4
   },
   "illustrative": true,
-  "illustrativeNote": "Images are illustrative mockups rendered from real command output, not screenshots."
+  "illustrativeNote": "Images under docs/assets labelled illustrative are mockups rendered from real command output. The hero image is now a REAL tool-result-card screenshot captured by the toolview pipeline (00-live/fleet-2026-12-13/assets/toolview-capture/README.md): a fixture session built from the tool's real output, rendered by the live DSH v0.3.0-rc.1 Web UI and captured with Playwright; batch-U evidence is archived under 00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/.",
+  "realCaptures": [
+    {
+      "path": "docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png",
+      "kind": "tool-result-card",
+      "real": true,
+      "illustrative": false,
+      "dsh_version": "dsh-v0.3.0-rc.1",
+      "captured_at": "2026-12-13T13:55:23.859Z",
+      "viewport": "1440x900",
+      "browser": "Chromium headless 149.0.7827.55 via Playwright 1.61.1 (--no-sandbox)",
+      "session_id": "toolview-lsp-actions-20261213",
+      "session_fixture": "00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/toolview-lsp-actions-20261213/session.v4.jsonl",
+      "tool": "lsp_diagnostics",
+      "spec_fixture": "00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/spec-dsh-lsp-actions.json",
+      "session_builder": "make-session.mjs (validate via shipped v4 reader restoreReleasedV4Artifact, then write session.v4.jsonl under an isolated DSH_HOME)",
+      "generation_command": "DSH_HOME=<isolated> dsh web --no-open --port <p>  # then node fixtures-u/scripts/capture-real.mjs <token-url-file> toolview-lsp-actions-20261213 lsp_diagnostics docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png capture-facts.json",
+      "pipeline_doc": "00-live/fleet-2026-12-13/assets/toolview-capture/README.md",
+      "selectors": {
+        "tool_card": "[data-tool=\"lsp_diagnostics\"]",
+        "card_state_ok": "[data-tool=\"lsp_diagnostics\"][data-state=\"ok\"]",
+        "expand_turn_process": "button[data-turn-process]",
+        "expand_tool_group": "button[data-process-activity=\"tools\"]",
+        "expand_card": "[data-tool=\"lsp_diagnostics\"] [data-disclosure-row]"
+      },
+      "assertions": [
+        "the fixture session declares 3 real tool calls (lsp_diagnostics → lsp_code_action → lsp_completion); the capture expands the single [data-tool=\"lsp_diagnostics\"] card",
+        "card data-state == \"ok\"",
+        "card innerText contains \"lsp_diagnostics\" and the real file_path argument \"retrieval.ts\"",
+        "output section is the tool's real render() text: \"retrieval.ts:2:2  [Error] fixture error [fixture 42]\" plus the Warning and Information lines",
+        "the same fixture session carries the real lsp_code_action and lsp_completion outputs (reference-only framing)",
+        "zero page errors; viewport 1440x900; PNG ≤ 400 KB"
+      ],
+      "image_sha256": "845d8ae057f28ca03ddf41d1b9099674fb297ba6ff29fbc404f1d20db6cd946d",
+      "image_bytes": 103825,
+      "alt": "dsh-lsp-actions real tool-result card: the lsp_diagnostics call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real diagnostics result (retrieval.ts:2:2 [Error] fixture error / 3:1 [Warning] fixture warning / 4:1 [Information] fixture info; the same turn also runs real lsp_code_action and lsp_completion calls, all read-only)",
+      "caption": "Real screenshot: the DSH v0.3.0-rc.1 Web UI rendering the lsp_diagnostics tool result from a fixture session built with the plugin's real outputs — diagnostics returned by a real stdio language-server round trip (1 Error, 1 Warning, 1 Information with the fixture source), alongside a reference-only lsp_code_action and a completion list. Not a mockup."
+    }
+  ],
+  "heroRealCapture": "docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png"
 }

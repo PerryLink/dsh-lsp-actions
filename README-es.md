@@ -1,13 +1,12 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-dark.webp">
-  <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-hero-en-light.webp" width="100%" alt="dsh-lsp-actions: ocho herramientas y el protocolo del editor comparten un único ActionRunner; cada acción corresponde a un método real del servidor de lenguaje, seis de solo lectura y dos que escriben">
-</picture>
+<img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png" width="100%" alt="Tarjeta real del resultado de dsh-lsp-actions: la llamada lsp_diagnostics expandida en la interfaz web de DeepSeek Harness, con sus argumentos de entrada y el resultado de diagnósticos (retrieval.ts:2:2 [Error] / 3:1 [Warning] / 4:1 [Information]; el mismo turno también ejecuta lsp_code_action y lsp_completion reales, todo de solo lectura)">
+
+<sub>Captura real (2026-12-13, DSH <code>dsh-v0.3.0-rc.1</code>): representación de la interfaz web del resultado de <code>lsp_diagnostics</code> — la ruta del archivo como entrada y los diagnósticos devueltos por una ida y vuelta real con el servidor de lenguaje stdio (1 Error, 1 Warning, 1 Information, con su origen). La sesión es un fixture construido a partir de las salidas reales, no un mockup.</sub>
 
 # dsh-lsp-actions
 
-Versión actual `0.5.31`.
+Versión actual `0.5.32`.
 
 **Deja que tu agente escriba y corrija código contra servidores de lenguaje reales: diagnósticos, formato, autocompletado, acciones de código, símbolos, ayuda de firma, sugerencias en línea y renombrado en una sola superficie de acciones.**
 
@@ -409,6 +408,8 @@ scripts/        arreglos de artefactos y puertas mecánicas (readme sync / self-
 upstream/       propuesta aguas arriba para la extensión del seam (patch + descripción del PR)
 verify/         scripts de humo del backend del editor y composición scratch
 ```
+
+El hero del README es ahora una **captura real de la tarjeta de resultado de la herramienta**, `docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png`: la salida real de la herramienta sobre la entrada real del repositorio (fixtures de test / documentos incluidos) se convirtió con `make-session.mjs` en una sesión fixture v4 validada por el host, la renderizó la interfaz web de DSH v0.3.0-rc.1 en un `DSH_HOME` aislado y se capturó con Playwright (2026-12-13; tubería de captura: [`00-live/fleet-2026-12-13/assets/toolview-capture/README.md`](https://github.com/PerryLink/deepseek-community-hub/blob/main/00-live/fleet-2026-12-13/assets/toolview-capture/README.md); los spec / fixtures / facts / aserciones de este lote están archivados en `00-live/fleet-2026-12-13/assets/toolview-capture/fixtures-u/`). Los banners hero antiguos generados, el diagrama de flujo y las imágenes de demostración permanecen en `docs/assets/` para enlaces externos.
 
 Las imágenes del README las genera [`scripts/gen-readme-assets.py`](scripts/gen-readme-assets.py) de forma programática (Pillow genera el hero WebP de 1440×576 en cuatro variantes — claro/oscuro × zh/en — y un diagrama SVG de ida y vuelta de 1100×660 escrito a mano) y se pueden volver a ejecutar sin riesgo.
 
