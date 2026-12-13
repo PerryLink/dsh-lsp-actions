@@ -45,9 +45,9 @@ dsh plugin --profile <name> add dsh-lsp-actions
   <img src="https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%" alt="Estructura de dsh-lsp-actions: ida y vuelta de petición y respuesta; las herramientas y el protocolo del editor alimentan ActionRunner, que prefiere el seam ctx.lsp y recurre a la ruta servers con el cliente stdio integrado; la respuesta se normaliza y se acota, y solo formato y renombrado pasan por la válvula de escritura">
 </picture>
 
-![dsh-lsp-actions: ejecución real de terminal](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
+![dsh-lsp-actions: mockup ilustrativo (salida real renderizada) de terminal](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
 
-*Repetición animada de una ejecución real registrada en este repositorio.*
+*Mockup ilustrativo: fotogramas animados renderizados a partir de la salida real del comando en este repositorio (no es una captura de pantalla).*
 
 ## Instalación en tres pasos
 
@@ -103,7 +103,7 @@ Este plugin completa **solo la superficie de acciones**: la navegación sigue vi
 
 - **Ocho herramientas `lsp_*`, cinco registradas por defecto** — diagnósticos, símbolos, ayuda de firma, sugerencias en línea y autocompletado están disponibles de inmediato; formato, renombrado y acciones de código solo se registran con `enableWriteTools: true`. Todas las responde un servidor de lenguaje real, no un mock.
 - **Protocolo de acciones del editor v1** — una superficie JSON-RPC estable (`lsp.actions.list` / `lsp.actions.run` / `lsp.events`) que permite a cualquier editor (VS Code primero) consumir esas capacidades directamente.
-- **Verificación con servidor real** — la suite incluye una ejecución real de `typescript-language-server` y un e2e del protocolo del editor; la CI lo corre en Node 22/24 sobre Linux, Windows y macOS.
+- **Verificación con servidor real** — la suite incluye una mockup ilustrativo (salida real renderizada) de `typescript-language-server` y un e2e del protocolo del editor; la CI lo corre en Node 22/24 sobre Linux, Windows y macOS.
 - **Las escrituras van por la vía oficial** — `lsp_format` / `lsp_rename` pasan por el waterfall `fs/write-intent` y por la política de sandbox de cada llamada; una sesión `read-only` se rechaza antes de cualquier ida y vuelta con el servidor.
 - **Solo lectura por defecto** — un montaje por defecto publica solo las cinco herramientas de solo lectura; `enableWriteTools` añade formato, renombrado y acciones de código (el formato y el renombrado escriben mediante el waterfall `fs/write-intent`).
 - **Acotado** — número de resultados, caracteres, bytes de documento y tiempo por llamada tienen límite; la caché de diagnósticos es una LRU acotada.

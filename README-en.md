@@ -7,7 +7,7 @@
 
 # dsh-lsp-actions
 
-Current version `0.5.30`.
+Current version `0.5.31`.
 
 **Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.**
 
@@ -136,9 +136,9 @@ Read surface (registered by default): `lsp_diagnostics`, `lsp_symbols`, `lsp_sig
 
 ### Examples
 
-![dsh-lsp-actions: real terminal run](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
+![dsh-lsp-actions: illustrative terminal-output render](https://raw.githubusercontent.com/PerryLink/dsh-lsp-actions/main/docs/assets/dsh-lsp-actions-demo.gif)
 
-*Animated replay of a real run recorded in this repository.*
+*Illustrative mockup: animated frames rendered from the real command output in this repository (not a screenshot).*
 
 These are the plugin's real entry points; install once, then call one.
 
