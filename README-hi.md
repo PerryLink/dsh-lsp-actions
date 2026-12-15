@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-वर्तमान संस्करण `0.5.32`।
+वर्तमान संस्करण `0.5.33`।
 
 **अपने एजेंट को असली लैंग्वेज सर्वर पर कोड लिखने और ठीक करने दें — डायग्नोस्टिक्स, फ़ॉर्मेटिंग, कम्प्लीशन, कोड एक्शन, सिंबल, सिग्नेचर हेल्प, इनले हिंट और रीनेम, सब एक ही एक्शन सतह पर।**
 
@@ -17,7 +17,7 @@ DeepSeek Harness के लिए LSP एक्शन सतह: आधिका
 [इंस्टॉल](#तीन-चरणों-में-शुरुआत) · [कॉन्फ़िगरेशन](#कॉन्फ़िगरेशन) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
 [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE)
-[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.1%20%3C0.3.0-4B67B4?style=flat-square&labelColor=2B3245)](#संगतता)
+[![DSH](https://img.shields.io/badge/DSH-%E2%89%A50.2.1%20%3C0.4.0-4B67B4?style=flat-square&labelColor=2B3245)](#संगतता)
 [![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions)
 [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/node-%5E22.19%20%7C%7C%20%3E%3D24.9-339933?style=flat-square&labelColor=2B3245)](#संगतता)
@@ -347,7 +347,7 @@ servers:
 
 ## अन्य DSH प्लगइनों के साथ इंटरऑपरेबिलिटी
 
-**DSH `0.2.0-rc.2`** (यह README जिस रनटाइम के लिए है) और 2026-10-05 को सर्वे किए गए उच्च-स्टार प्लगइन सेट के विरुद्ध सत्यापित।
+**DSH `0.3.0-rc.1`** (यह README जिस रनटाइम के लिए है) और 2026-10-05 को सर्वे किए गए उच्च-स्टार प्लगइन सेट के विरुद्ध सत्यापित।
 
 यह प्लगइन अन्य प्लगइनों में **हस्तक्षेप नहीं करता**, उन व्यापक रूप से इंस्टॉल उच्च-स्टार प्लगइनों में भी नहीं:
 
@@ -366,7 +366,7 @@ servers:
 
 | सतह | स्थिति |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.2.2-rc.4` (`engines.dsh`: `>=0.2.1-0 <0.3.0 \|\| >=0.2.2-0 <0.3.0`); प्लगइन स्वयं कोई सेशन इवेंट नहीं लिखता — होस्ट मानक tool/call + tool/result इवेंट दर्ज करता है। प्रकाशित seam अभी भी केवल चार legacy ऑपरेशन ले जाता है, इसलिए प्लगइन अपना क्लाइंट रखता है और पहले एक्शन कॉल पर वह vintage दर्ज करता है। 2026-11-18 को सत्यापित (दोहरी typecheck रूलर + पूरा टेस्ट सूट + self-contained/artifacts गेट)। |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (`engines.dsh`: `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`); प्लगइन स्वयं कोई सेशन इवेंट नहीं लिखता — होस्ट मानक tool/call + tool/result इवेंट दर्ज करता है। प्रकाशित seam अभी भी केवल चार legacy ऑपरेशन ले जाता है, इसलिए प्लगइन अपना क्लाइंट रखता है और पहले एक्शन कॉल पर वह vintage दर्ज करता है। 2026-11-18 को सत्यापित (दोहरी typecheck रूलर + पूरा टेस्ट सूट + self-contained/artifacts गेट)। |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | प्लेटफ़ॉर्म | सभी (शुद्ध host; सबप्रोसेस + फ़ाइलसिस्टम, कोई नेटवर्क नहीं) |
 | मॉडल | कोई भी (टूल मॉडल-अज्ञेय हैं; प्लगइन कभी मॉडल नहीं बुलाता) |

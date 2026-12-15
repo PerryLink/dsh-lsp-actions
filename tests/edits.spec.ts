@@ -29,6 +29,13 @@ describe('applyEdits', () => {
     expect(applyEdits(text, edits)).toBe('éx\n')
   })
 
+  it('rejects a character beyond the line end on the line before a trailing newline', () => {
+    expect(() => applyEdits('a\n', [{ range: range([0, 2], [0, 2]), newText: 'x' }]))
+      .toThrow(expect.objectContaining({ code: 'LSP_ACTION_CONFLICT' }))
+    // The line's real end (before the newline) remains a valid insertion point.
+    expect(applyEdits('a\n', [{ range: range([0, 1], [0, 1]), newText: 'x' }])).toBe('ax\n')
+  })
+
   it('rejects overlapping edits as a conflict', () => {
     const text = 'hello\n'
     const edits = [

@@ -75,8 +75,10 @@ function offsetAt(lineStarts: number[], text: string, position: LspPosition, sid
   }
   const lineStart = lineStarts[line] as number
   const nextStart = lineStarts[line + 1] as number
-  // The last line has no trailing newline; other lines end before their newline character.
-  const lineEnd = nextStart === text.length ? text.length : nextStart - 1
+  // The last line ends at the document end; every earlier line ends before its
+  // newline character (including the line before a trailing newline, whose
+  // next line start equals text.length but is not the only line).
+  const lineEnd = line === lineStarts.length - 2 ? text.length : nextStart - 1
   const target = lineStart + position.character
   if (!Number.isInteger(position.character) || position.character < 0 || target > lineEnd) {
     throw outOfBounds(position, side)

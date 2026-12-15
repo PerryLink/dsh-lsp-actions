@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
+## [0.5.33] - 2026-12-15
+
 ### Fixed
 
+- Security, correctness, documentation, and DSH 0.3.x compatibility fixes from the 2026-12-14 audit; peer dependencies aligned to the 0.3 line.
 - Docs: the Spanish, Portuguese and Hindi READMEs now state the current version (`0.5.31`) like the Chinese and English ones; the sync gate checked sections and install commands but not the version line, so the three translations had drifted without a line at all. Docs only, no API change.
 
 ## [0.5.32] - 2026-12-13
