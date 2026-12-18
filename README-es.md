@@ -6,13 +6,13 @@
 
 # dsh-lsp-actions
 
-Versión actual `0.5.33`.
+Versión actual `0.5.34`.
 
 **Deja que tu agente escriba y corrija código contra servidores de lenguaje reales: diagnósticos, formato, autocompletado, acciones de código, símbolos, ayuda de firma, sugerencias en línea y renombrado en una sola superficie de acciones.**
 
 La superficie de acciones LSP para DeepSeek Harness: el seam oficial, `ctx.lsp` cubre la navegación, este plugin completa el bucle de acciones y el protocolo estable de acciones del editor (`lsp.actions.*`) permite que editores como VS Code lo usen como backend de IDE.
 
-Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Última verificación: DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Instalar](#instalación-en-tres-pasos) · [Configuración](#configuración) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -347,7 +347,7 @@ Los procesos de servidor se lanzan de forma perezosa y cada instancia mantiene s
 
 ## Interoperabilidad con otros plugins DSH
 
-Verificado contra **DSH `0.3.0-rc.1`** (el runtime para el que se publica este README) y el conjunto de plugins de muchas estrellas sondeado el 2026-10-05.
+Verificado contra **DSH `0.3.0-rc.4`** (el runtime para el que se publica este README) y el conjunto de plugins de muchas estrellas sondeado el 2026-10-05.
 
 Este plugin **no interfiere** con otros plugins, incluidos los de muchas estrellas ampliamente instalados:
 
@@ -366,7 +366,7 @@ Evidencia estática: `dsh-plugin-doctor` K10–K13 informan `pass` en todas las 
 
 | Superficie | Estado |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (`engines.dsh`: `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`); el plugin no escribe eventos de sesión por su cuenta: el host registra los eventos estándar tool/call + tool/result. El seam publicado aún solo lleva las cuatro operaciones legacy, así que el plugin conserva su propio cliente y registra esa vintage en la primera llamada de acción. Verificado el 2026-11-18 (reglas duales de typecheck + suite completa + puertas self-contained/artifacts). |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (`engines.dsh`: `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`); el plugin no escribe eventos de sesión por su cuenta: el host registra los eventos estándar tool/call + tool/result. El seam publicado aún solo lleva las cuatro operaciones legacy, así que el plugin conserva su propio cliente y registra esa vintage en la primera llamada de acción. Verificado el 2026-12-18 (reglas duales de typecheck + suite completa + puertas self-contained/artifacts). |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Plataformas | Todas (host puro; subproceso + sistema de archivos, sin red) |
 | Modelo | Cualquiera (las herramientas son agnósticas al modelo; el plugin nunca llama a un modelo) |

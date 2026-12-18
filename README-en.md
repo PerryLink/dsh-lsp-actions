@@ -6,13 +6,13 @@
 
 # dsh-lsp-actions
 
-Current version `0.5.33`.
+Current version `0.5.34`.
 
 **Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.**
 
 The LSP action surface for DeepSeek Harness: the official, `ctx.lsp` seam covers navigation, this plugin completes the action loop, and the stable editor action protocol (`lsp.actions.*`) lets editors such as VS Code use it as their IDE backend.
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 [Install](#three-step-setup) · [Configuration](#configuration) · [FAQ](#faq) · [简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md)
 
@@ -349,7 +349,7 @@ Server processes are spawned lazily and each instance keeps its documents reside
 
 ## Interoperability with other DSH plugins
 
-Verified against **DSH `0.3.0-rc.1`** (the runtime this README ships for) and the high-star plugin set surveyed on 2026-10-05.
+Verified against **DSH `0.3.0-rc.4`** (the runtime this README ships for) and the high-star plugin set surveyed on 2026-10-05.
 
 This plugin **does not interfere** with other plugins, including the widely installed high-star ones:
 
@@ -368,7 +368,7 @@ Static evidence: `dsh-plugin-doctor` K10–K13 report `pass` for every check on 
 
 | Surface | Status |
 |---|---|
-| Harness | DeepSeek Harness `dsh-v0.3.0-rc.1` (`engines.dsh`: `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`); the plugin writes no session events itself — the host records the standard tool/call + tool/result events. The released seam still carries only the four legacy operations, so the plugin keeps its own client and records that vintage on the first action call. Verified 2026-11-18 (dual typecheck rulers + full test suite + self-contained/artifacts gates). |
+| Harness | DeepSeek Harness `dsh-v0.3.0-rc.4` (`engines.dsh`: `>=0.2.1-0 <0.4.0-0 \|\| >=0.2.2-0 <0.4.0-0 \|\| >=0.2.3-0 <0.4.0-0`); the plugin writes no session events itself — the host records the standard tool/call + tool/result events. The released seam still carries only the four legacy operations, so the plugin keeps its own client and records that vintage on the first action call. Verified 2026-12-18 (dual typecheck rulers + full test suite + self-contained/artifacts gates). |
 | Node | `^22.19.0 \|\| >=24.9.0` |
 | Platforms | All (pure host; subprocess + filesystem, no network) |
 | Model | Any (tools are model-agnostic; the plugin never calls a model) |
