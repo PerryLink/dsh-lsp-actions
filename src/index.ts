@@ -72,6 +72,16 @@ export type {
 export { EDITOR_PROTOCOL } from './editor/types.ts'
 export { encodeMessage, MessageDecoder } from './framing.ts'
 export {
+  BUILTIN_LS_PRESETS,
+  MAX_AUTO_FIX_LOOPS,
+  detectLanguageServerPresets,
+  normalizeWindowsFileUri,
+  diagnosticFingerprint,
+  DiagnosticVersionTracker,
+  createLspResyncHook,
+} from './v2-resilience.ts'
+export type { LanguageServerPreset, SimpleDiagnostic, DiagnosticDelta } from './v2-resilience.ts'
+export {
   formatAppliedEdits,
   formatCodeActions,
   formatCompletionList,
