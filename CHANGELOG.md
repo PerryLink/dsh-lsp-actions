@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [0.5.36] - 2026-12-20
+
+### Changed
+
+- **Overlap with the official `dsh-lsp` trio (#44).** The official `dsh-lsp-stdio` provider and this plugin's own stdio client each manage their own servers and do not share language-server processes, so configuring the same language on both sides duplicates server processes. Added `warnOnSeamOverlap` (default `true`) and `disableOwnClient` (default `false`): a load-time warning names the overlapping own-server entries, and `disableOwnClient: true` prevents the plugin from starting its own servers (action tools then fail loud with `LSP_ACTION_UNAVAILABLE` when the legacy seam cannot serve them). All five READMEs document the warning, the switch, and the recommended one-provider-per-language setup.
+
+## [0.5.35] - 2026-12-20
+
+- Add v2 modules, tests and main-entry wiring.
+
 ## [0.5.34] - 2026-12-18
 
 - Compatibility: verify against DeepSeek Harness 0.3.0-rc.4 and refresh the README verification stamps; devDependencies/toolchain pins are aligned to 0.3.0-rc.4 (engines.dsh/peers only append >=0.3.0-0 <0.4.0-0 where the previous range did not already admit it).

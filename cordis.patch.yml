@@ -10,6 +10,10 @@
 # enable it only in a dedicated headless backend composition (see examples/vscode/backend).
 # enableWriteTools: false registers only the five read-only tools (diagnostics, symbols,
 # signature help, inlay hints, completion); true adds format, rename, and code actions.
+# warnOnSeamOverlap: true warns at load when an official ctx.lsp seam and this plugin's own
+# servers are both configured (the two sides do not share language-server processes).
+# disableOwnClient: false falls back to the plugin's own servers; true uses only the ctx.lsp
+# seam and fails action calls loud when the current legacy seam cannot serve them.
 - insert:
     - id: lsp-actions
       name: dsh-lsp-actions
@@ -21,6 +25,8 @@
           requestTimeoutMs: 60000
           diagnosticsCacheMaxFiles: 64
         enableWriteTools: false
+        warnOnSeamOverlap: true
+        disableOwnClient: false
         maxDiagnostics: 200
         maxCompletionItems: 20
         maxCodeActions: 50

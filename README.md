@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-当前版本 `0.5.34`。
+当前版本 `0.5.36`。
 
 **让 agent 在真实语言服务器上写代码、改代码——诊断、格式化、补全、代码动作、符号、签名、内联提示与重命名一步到位。**
 
@@ -246,9 +246,11 @@ a.ts:3:1  [Hint] hint
 | `maxResultChars` | `16000` | 渲染结果上限（字符数） |
 | `maxDocumentBytes` | `4000000` | 文档读取上限（字节数） |
 | `timeoutMs` | `60000` | 每次调用的超时，由官方 timeout 策略执行 |
+| `warnOnSeamOverlap` | `true` | 挂载官方 `ctx.lsp` seam 且本插件也配置了 `servers` 时在加载期警告：两边不共享语言服务器进程，重叠语言可能各起一份；已明确分工时可设为 `false` |
+| `disableOwnClient` | `false` | 永不启动本插件自带语言服务器，只使用 `ctx.lsp` seam；旧 seam 不能服务动作工具时会返回 `LSP_ACTION_UNAVAILABLE` 而不是再起一份 |
 
 <details>
-<summary>完整配置表（14 个键）</summary>
+<summary>完整配置表（16 个键）</summary>
 
 | 键 | 默认值 | 含义 |
 |---|---|---|
@@ -266,6 +268,8 @@ a.ts:3:1  [Hint] hint
 | `maxResultChars` | `16000` | 渲染结果上限（字符数） |
 | `maxDocumentBytes` | `4000000` | 文档读取上限（字节数） |
 | `timeoutMs` | `60000` | 每次调用的超时，由官方 timeout 策略执行 |
+| `warnOnSeamOverlap` | `true` | 挂载官方 `ctx.lsp` seam 且本插件也配置了 `servers` 时在加载期警告：两边不共享语言服务器进程，重叠语言可能各起一份；已明确分工时可设为 `false` |
+| `disableOwnClient` | `false` | 永不启动本插件自带语言服务器，只使用 `ctx.lsp` seam；旧 seam 不能服务动作工具时会返回 `LSP_ACTION_UNAVAILABLE` 而不是再起一份 |
 
 </details>
 
@@ -350,6 +354,8 @@ servers:
 - **重命名只应用文本编辑。** 服务器重命名结果中的资源操作（新建/删除/重命名文件）以 `LSP_ACTION_UNSUPPORTED` 拒绝；越出工作区的编辑在任何写入发生前以 `LSP_ACTION_CONFLICT` 失败。
 
 ## 与其他 DSH 插件的互操作性
+
+**别在两处配置同一语言。** 官方 `@deepseek-ai/dsh-lsp` 三件套与 `dsh-lsp-actions` 各自管理语言服务器进程，不会跨插件共享：同一个 profile 里两边都配置 csharp / typescript / python 时，每种语言会被各起一份（`dsh-lsp-actions` 的 `servers` 走自带 stdio client，官方 `dsh-lsp-stdio` 再起一份）。推荐只在一侧配置该语言；如果必须共存，加载期会记录 `warnOnSeamOverlap` 警告，也可以设 `disableOwnClient: true` 让本插件完全不启动自带语言服务器（当前旧 seam 只提供导航操作，动作工具会以 `LSP_ACTION_UNAVAILABLE` 失败，而不是悄悄多起一份）。
 
 已对照 **DSH `0.3.0-rc.4`**（本 README 面向的运行时）与 2026-10-05 实测的高星插件集验证。
 
