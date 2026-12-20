@@ -108,6 +108,18 @@ export interface Config {
   maxDocumentBytes?: number
   /** Tool-call timeout budget in ms, enforced by the official timeout policy. Default 60000. */
   timeoutMs?: number
+  /**
+   * Warn at load when an official ctx.lsp seam is already mounted alongside non-empty servers:
+   * the official lsp-stdio provider and this plugin's own client do not share language-server
+   * processes, so overlapping languages start one server per side. Default true.
+   */
+  warnOnSeamOverlap?: boolean
+  /**
+   * Never start the plugin's own language servers; only use the mounted ctx.lsp seam. With the
+   * current legacy seam (navigation only) action tools then fail with LSP_ACTION_UNAVAILABLE
+   * instead of spawning a second language server. Default false (own client is the fallback).
+   */
+  disableOwnClient?: boolean
 }
 
 export const LspServerEntry: z<LspServerEntry> = z.object({
@@ -148,6 +160,8 @@ export const Config: z<Config> = z.object({
   maxResultChars: z.number().default(16_000),
   maxDocumentBytes: z.number().default(DEFAULT_MAX_DOCUMENT_BYTES),
   timeoutMs: z.number().max(MAX_TIMER_DELAY_MS).default(60_000),
+  warnOnSeamOverlap: z.boolean().default(true),
+  disableOwnClient: z.boolean().default(false),
 })
 
 /** One server entry after schemastery filled every default. */

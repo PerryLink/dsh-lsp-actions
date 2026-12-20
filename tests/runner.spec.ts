@@ -83,6 +83,21 @@ describe('createActionRunner routing', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('never starts the own client when disableOwnClient is set', async () => {
+    const { client, calls } = clientDouble()
+    const runner = createActionRunner({
+      getSeam: () => undefined,
+      client,
+      servers: [server('ts')],
+      disableOwnClient: true,
+    })
+    await expect(runner.diagnostics(request)).rejects.toThrow(
+      expect.objectContaining({ code: 'LSP_ACTION_UNAVAILABLE' }),
+    )
+    await expect(runner.diagnostics(request)).rejects.toThrow(/disableOwnClient/)
+    expect(calls).toHaveLength(0)
+  })
+
   it('falls back to the own client when the seam has no provider for the file', async () => {
     const { client, calls } = clientDouble()
     const runner = createActionRunner({

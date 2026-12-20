@@ -171,6 +171,8 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
       ...(config.editor as Partial<ResolvedConfig['editor']> | undefined),
     },
     enableWriteTools: config.enableWriteTools ?? false,
+    warnOnSeamOverlap: config.warnOnSeamOverlap ?? true,
+    disableOwnClient: config.disableOwnClient ?? false,
   }
   assertPositiveInteger('maxDiagnostics', resolved.maxDiagnostics)
   assertPositiveInteger('maxCompletionItems', resolved.maxCompletionItems)
@@ -194,7 +196,9 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   // A context without a fiber (direct `apply()` callers such as tests and programmatic mounting) has
   // no generation to defend, so the guard stays inert there and the load contract is unchanged.
   const generation = ctx.fiber?.uid
-  const servers = await resolveServers(ctx, resolved.servers as Record<string, ResolvedServerEntry>)
+  const servers = resolved.disableOwnClient
+    ? []
+    : await resolveServers(ctx, resolved.servers as Record<string, ResolvedServerEntry>)
   if (generation !== undefined && ctx.fiber?.uid !== generation) return
   const sandbox = new FormatSandboxController(ctx)
   const client = new LspActionClient(ctx.subprocess, ctx.fs, resolved.maxDocumentBytes, message => ctx.logger('lsp-actions').warn(message))
@@ -203,9 +207,15 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   // apply-time snapshot — the seam may load after this plugin or be re-added mid-session.
   // Consumer — resolves the optional ctx.lsp seam lazily and drives the stdio client over ctx.subprocess/ctx.fs per call.
   const getSeam = (): SeamService | undefined => ctx.get('lsp') as unknown as SeamService | undefined
+  if (resolved.warnOnSeamOverlap && !resolved.disableOwnClient && servers.length > 0 && getSeam() !== undefined) {
+    ctx.logger('lsp-actions').warn(
+      'official ctx.lsp seam is mounted while own servers are configured (%s): the official dsh-lsp-stdio provider and this plugin\'s own client do not share language-server processes, so overlapping languages may start two language servers. Configure each language in only one place, or set disableOwnClient: true to use the seam only.',
+      servers.map(server => server.serverId).join(', '),
+    )
+  }
   // The fs seam drives project-marker routing: a file whose nearest ancestor holds a marker some
   // entry declares (`projectMarkers`) is served by that entry instead of the extension default.
-  const runner = createActionRunner({ getSeam, client, servers, fs: ctx.fs })
+  const runner = createActionRunner({ getSeam, client, servers, fs: ctx.fs, disableOwnClient: resolved.disableOwnClient })
 
   // Service Provider — registers the gated LSP action tool surface plus the optional editor JSON-RPC transport through a scoped ctx.effect.
   ctx.effect(() => {

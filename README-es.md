@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-Versión actual `0.5.35`.
+Versión actual `0.5.36`.
 
 **Deja que tu agente escriba y corrija código contra servidores de lenguaje reales: diagnósticos, formato, autocompletado, acciones de código, símbolos, ayuda de firma, sugerencias en línea y renombrado en una sola superficie de acciones.**
 
@@ -242,9 +242,11 @@ Claves más usadas:
 | `maxResultChars` | `16000` | Límite del resultado renderizado (caracteres) |
 | `maxDocumentBytes` | `4000000` | Límite de lectura de documento (bytes) |
 | `timeoutMs` | `60000` | Tiempo máximo por llamada, aplicado por la política de timeout oficial |
+| `warnOnSeamOverlap` | `true` | Avisa al cargar cuando el seam oficial `ctx.lsp` está montado y este plugin también configura `servers`: ambos lados no comparten procesos de servidor de lenguaje, por lo que los lenguajes solapados pueden iniciar un servidor cada uno; ponlo en `false` cuando la división sea intencional |
+| `disableOwnClient` | `false` | No inicia nunca los servidores de lenguaje propios del plugin; usa solo el seam `ctx.lsp`. Con el seam legacy actual, las herramientas de acción fallan con `LSP_ACTION_UNAVAILABLE` en lugar de iniciar un segundo servidor |
 
 <details>
-<summary>Tabla de configuración completa (14 claves)</summary>
+<summary>Tabla de configuración completa (16 claves)</summary>
 
 | Clave | Valor por defecto | Significado |
 |---|---|---|
@@ -262,6 +264,8 @@ Claves más usadas:
 | `maxResultChars` | `16000` | Límite del resultado renderizado (caracteres) |
 | `maxDocumentBytes` | `4000000` | Límite de lectura de documento (bytes) |
 | `timeoutMs` | `60000` | Tiempo máximo por llamada, aplicado por la política de timeout oficial |
+| `warnOnSeamOverlap` | `true` | Avisa al cargar cuando el seam oficial `ctx.lsp` está montado y este plugin también configura `servers`: ambos lados no comparten procesos de servidor de lenguaje, por lo que los lenguajes solapados pueden iniciar un servidor cada uno; ponlo en `false` cuando la división sea intencional |
+| `disableOwnClient` | `false` | No inicia nunca los servidores de lenguaje propios del plugin; usa solo el seam `ctx.lsp`. Con el seam legacy actual, las herramientas de acción fallan con `LSP_ACTION_UNAVAILABLE` en lugar de iniciar un segundo servidor |
 
 </details>
 
@@ -346,6 +350,8 @@ Los procesos de servidor se lanzan de forma perezosa y cada instancia mantiene s
 - **El renombrado solo aplica ediciones de texto.** Las operaciones de recurso (crear/borrar/renombrar archivos) en la respuesta de renombrado de un servidor se rechazan con `LSP_ACTION_UNSUPPORTED`, y las ediciones fuera del workspace fallan como `LSP_ACTION_CONFLICT` antes de escribir nada.
 
 ## Interoperabilidad con otros plugins DSH
+
+**No configures el mismo lenguaje en ambos lados.** El trío oficial `@deepseek-ai/dsh-lsp` y `dsh-lsp-actions` gestionan sus propios procesos de servidor de lenguaje y no los comparten entre plugins: si un perfil configura csharp / typescript / python en ambos, cada solapamiento inicia de forma perezosa un segundo servidor (el cliente stdio propio de `dsh-lsp-actions` y el `dsh-lsp-stdio` oficial otra vez). Configura cada lenguaje en un solo lado. Si ambos deben convivir, el aviso `warnOnSeamOverlap` de carga señala el problema y `disableOwnClient: true` impide que este plugin inicie sus propios servidores (el seam legacy actual solo ofrece navegación, así que las herramientas de acción fallan con `LSP_ACTION_UNAVAILABLE` en lugar de iniciar silenciosamente un segundo servidor).
 
 Verificado contra **DSH `0.3.0-rc.4`** (el runtime para el que se publica este README) y el conjunto de plugins de muchas estrellas sondeado el 2026-10-05.
 

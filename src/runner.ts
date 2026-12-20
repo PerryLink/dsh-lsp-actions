@@ -84,6 +84,8 @@ export function createActionRunner(options: {
   readonly servers: readonly ResolvedServer[]
   /** Filesystem used to detect each file's project marker; omit to route by globs/extensions only. */
   readonly fs?: FileSystem
+  /** Never fall back to the own client; calls the seam cannot serve fail loud instead of spawning a server. */
+  readonly disableOwnClient?: boolean
 }): ActionRunner {
   const markers = options.fs === undefined ? [] : configuredProjectMarkers(options.servers)
   const fs = options.fs
@@ -97,6 +99,7 @@ export function createActionRunner(options: {
   const collaborators: Omit<RunnerOptions, 'seam'> = {
     client: options.client,
     servers: options.servers,
+    disableOwnClient: options.disableOwnClient === true,
     seamVintageOf,
     recordSeamVintage,
     projectMarker: fs === undefined || markers.length === 0
@@ -118,6 +121,8 @@ export function createActionRunner(options: {
 
 /** The per-call collaborators every operation runs with: the resolved seam plus the runner's own deps. */
 interface RunnerOptions {
+  /** Set when config disables the plugin's own client. */
+  readonly disableOwnClient: boolean
   /** The seam resolved for this call (`undefined` when absent or not serving actions). */
   readonly seam: SeamService | undefined
   /**
@@ -224,6 +229,12 @@ async function runOp(
       // plugin's own client, which fails loud itself when no server entry handles the file.
     }
   }
+  if (options.disableOwnClient) {
+    throw new LspActionError(
+      `the lsp-actions own client is disabled (disableOwnClient: true); the mounted ctx.lsp seam cannot serve ${operation} in this composition`,
+      'LSP_ACTION_UNAVAILABLE',
+    )
+  }
   // Workspace symbol search has no document to route by: when no entry matches (or no file path
   // was supplied), fall back to the first configured server.
   const routed = await routeForFile(options, request, signal)
@@ -320,6 +331,12 @@ async function renameOp(
       // absent / legacy / unavailable: the seam cannot serve rename — fall through to the
       // plugin's own client, which fails loud itself when no entry handles the file.
     }
+  }
+  if (options.disableOwnClient) {
+    throw new LspActionError(
+      'the lsp-actions own client is disabled (disableOwnClient: true); the mounted ctx.lsp seam cannot serve rename in this composition',
+      'LSP_ACTION_UNAVAILABLE',
+    )
   }
   const route = await routeForFile(options, request, signal)
   if (route === undefined) {

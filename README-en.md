@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-Current version `0.5.35`.
+Current version `0.5.36`.
 
 **Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.**
 
@@ -244,9 +244,11 @@ Most-used keys:
 | `maxResultChars` | `16000` | Rendered-result cap (chars) |
 | `maxDocumentBytes` | `4000000` | Document-read cap (bytes) |
 | `timeoutMs` | `60000` | Per-call timeout, enforced by the official timeout policy |
+| `warnOnSeamOverlap` | `true` | Warn at load when the official `ctx.lsp` seam is mounted and this plugin also configures `servers`: the two sides do not share language-server processes, so overlapping languages may spawn one server each; set to `false` once the split is intentional |
+| `disableOwnClient` | `false` | Never start the plugin's own language servers; use only the `ctx.lsp` seam. With the current legacy seam, action tools fail with `LSP_ACTION_UNAVAILABLE` instead of spawning a second server |
 
 <details>
-<summary>Full configuration table (14 keys)</summary>
+<summary>Full configuration table (16 keys)</summary>
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -264,6 +266,8 @@ Most-used keys:
 | `maxResultChars` | `16000` | Rendered-result cap (chars) |
 | `maxDocumentBytes` | `4000000` | Document-read cap (bytes) |
 | `timeoutMs` | `60000` | Per-call timeout, enforced by the official timeout policy |
+| `warnOnSeamOverlap` | `true` | Warn at load when the official `ctx.lsp` seam is mounted and this plugin also configures `servers`: the two sides do not share language-server processes, so overlapping languages may spawn one server each; set to `false` once the split is intentional |
+| `disableOwnClient` | `false` | Never start the plugin's own language servers; use only the `ctx.lsp` seam. With the current legacy seam, action tools fail with `LSP_ACTION_UNAVAILABLE` instead of spawning a second server |
 
 </details>
 
@@ -348,6 +352,8 @@ Server processes are spawned lazily and each instance keeps its documents reside
 - **Rename applies text edits only.** Resource operations (create/delete/rename files) in a server's rename answer are refused with `LSP_ACTION_UNSUPPORTED`, and edits outside the workspace fail as `LSP_ACTION_CONFLICT` before anything is written.
 
 ## Interoperability with other DSH plugins
+
+**Do not configure the same language on both sides.** The official `@deepseek-ai/dsh-lsp` trio and `dsh-lsp-actions` each own their language-server processes and do not share them across plugins: if a profile configures csharp / typescript / python in both, every overlap lazily starts a second server (`dsh-lsp-actions` via its own stdio client and the official `dsh-lsp-stdio` again). Configure each language on one side. If both must coexist, the load-time `warnOnSeamOverlap` warning names the issue, and `disableOwnClient: true` prevents this plugin from starting its own servers at all (the current legacy seam only serves navigation, so action tools then fail with `LSP_ACTION_UNAVAILABLE` rather than silently spawning a second server).
 
 Verified against **DSH `0.3.0-rc.4`** (the runtime this README ships for) and the high-star plugin set surveyed on 2026-10-05.
 
