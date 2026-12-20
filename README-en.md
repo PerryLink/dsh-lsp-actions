@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-Current version `0.5.34`.
+Current version `0.5.35`.
 
 **Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.**
 
