@@ -6,7 +6,7 @@
 
 # dsh-lsp-actions
 
-Versão atual `0.5.36`.
+Versão atual `0.5.37`.
 
 **Deixe seu agente escrever e corrigir código contra servidores de linguagem reais — diagnósticos, formatação, autocompletar, ações de código, símbolos, ajuda de assinatura, dicas inline e renomeação em uma única superfície de ações.**
 
