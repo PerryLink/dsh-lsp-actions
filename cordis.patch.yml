@@ -17,7 +17,6 @@
 - insert:
     - id: perrylink-lsp-actions
       name: dsh-lsp-actions
-      inject: [tools, fs, subprocess]
       config:
         servers: {}
         editor:
