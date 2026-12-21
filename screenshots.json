@@ -1,19 +1,5 @@
 [
   {
-    "path": "docs/assets/dsh-lsp-actions-hero.png",
-    "kind": "hero",
-    "alt": "dsh-lsp-actions terminal output",
-    "caption": "Illustrative mockup: rendered from dsh-lsp-actions test run; 378 tests passed.",
-    "illustrative": true
-  },
-  {
-    "path": "docs/assets/dsh-lsp-actions-demo.gif",
-    "kind": "demo",
-    "alt": "Animated dsh-lsp-actions terminal session",
-    "caption": "Illustrative mockup: The same run, assembled line by line.",
-    "illustrative": true
-  },
-  {
     "path": "docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png",
     "kind": "tool-result-card",
     "alt": "dsh-lsp-actions real tool-result card: the lsp_diagnostics call expanded in the DeepSeek Harness Web UI, showing its input arguments and the tool's real diagnostics result (retrieval.ts:2:2 [Error] fixture error / 3:1 [Warning] fixture warning / 4:1 [Information] fixture info; the same turn also runs real lsp_code_action and lsp_completion calls, all read-only)",

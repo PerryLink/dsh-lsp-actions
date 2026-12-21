@@ -45,7 +45,6 @@
     "verify:artifacts": "node scripts/verify-artifacts.mjs"
   },
   "keywords": [
-    "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "lsp",
@@ -54,16 +53,7 @@
     "formatting",
     "completion",
     "code-action",
-    "symbols",
-    "signature-help",
-    "inlay-hints",
-    "rename",
-    "refactor",
-    "ide",
-    "editor",
-    "vscode",
-    "acp",
-    "json-rpc"
+    "ide"
   ],
   "author": "PerryLink",
   "license": "Apache-2.0",
@@ -90,7 +80,11 @@
       "subprocess",
       "tools:register"
     ],
-    "labels": []
+    "labels": [
+      "lsp",
+      "diagnostics",
+      "ide"
+    ]
   },
   "dshWorkshop": {
     "schema": "omdsh-workshop-package/v1",
