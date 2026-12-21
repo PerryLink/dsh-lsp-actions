@@ -15,7 +15,7 @@
 # disableOwnClient: false falls back to the plugin's own servers; true uses only the ctx.lsp
 # seam and fails action calls loud when the current legacy seam cannot serve them.
 - insert:
-    - id: lsp-actions
+    - id: perrylink-lsp-actions
       name: dsh-lsp-actions
       inject: [tools, fs, subprocess]
       config:
