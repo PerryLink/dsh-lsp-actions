@@ -10,6 +10,10 @@
 DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `0.1.2-rc.1` through `0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek
 <!-- /automd:compat -->
 
+<!-- automd:npm-downloads -->
+> npm total downloads: **31,366** (2026-08-15 to 2026-12-21, [official API](https://api.npmjs.org/downloads/point/2026-08-15:2026-12-21/dsh-lsp-actions); raw npm count incl. CI/mirrors/bots)
+<!-- /automd:npm-downloads -->
+
 ![dsh-lsp-actions real tool-result card](docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png)
 
 *Real screenshot (2026-12-13, DSH `dsh-v0.3.0-rc.1`): Web UI rendering `lsp_diagnostics` results returned by a real stdio language server (1 Error, 1 Warning, 1 Information), alongside read-only `lsp_code_action` and `lsp_completion` calls in the same turn.*

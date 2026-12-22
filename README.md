@@ -10,6 +10,10 @@
 DSH `>=0.3.0-rc.4 <0.4.0-0`（已验证 `0.1.2-rc.1` 至 `0.3.0-rc.4`）· Node `>=24.9.0 <25` · Apache-2.0 · 社区插件，与 DeepSeek 官方无关
 <!-- /automd:compat -->
 
+<!-- automd:npm-downloads -->
+> npm 累计下载量：**31,366**（2026-08-15 至 2026-12-21，[官方 API 核验](https://api.npmjs.org/downloads/point/2026-08-15:2026-12-21/dsh-lsp-actions)；npm 官方口径，含 CI/镜像/爬虫）
+<!-- /automd:npm-downloads -->
+
 ![dsh-lsp-actions 真实工具结果卡片](docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png)
 
 *真实截图（2026-12-13，DSH `dsh-v0.3.0-rc.1`）：Web UI 渲染 `lsp_diagnostics` 经真实 stdio 语言服务器往返返回的诊断结果（1 条 Error、1 条 Warning、1 条 Information），同一轮还执行了只读 `lsp_code_action` 与 `lsp_completion`。*
