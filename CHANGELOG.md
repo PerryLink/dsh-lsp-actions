@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.5.39] - 2026-12-24
+
+### Changed
+
+- **DeepSeek Harness 0.4.0-alpha.1 compatibility.** `engines.dsh` and the DSH peer ranges now also accept `>=0.4.0-alpha.1 <0.5.0-0`; the dev toolchain is aligned to DSH 0.4.0-alpha.1 (`@deepseek-ai/cordis` 4.2.2-alpha.3, include/loader 1.2.2-alpha.3, schemastery 3.20.2-alpha.3). No runtime code change was required by the v0.3.0-rc.4 -> 0.4.0-alpha.1 upgrade guide: the plugin uses none of the changed surfaces. Verified with the full check gate (398 tests) and a live DSH 0.4.0-alpha.1 host.
+
 ## [0.5.38] - 2026-12-23
 
 - Maintenance release: sync the latest repository state, metadata and documentation.
