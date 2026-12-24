@@ -7,7 +7,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE) [![npm downloads](https://img.shields.io/npm/dm/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-lsp-actions?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-lsp-actions?ref=badge)
 
 <!-- automd:compat -->
-DSH `>=0.3.0-rc.4 <0.4.0-0` (verified `0.1.2-rc.1` through `0.3.0-rc.4`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek
+DSH `>=0.4.0-alpha.1 <0.5.0-0` (verified `0.1.2-rc.1` through `0.4.0-alpha.1`) · Node `>=24.9.0 <25` · Apache-2.0 · Community plugin, unaffiliated with DeepSeek
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -111,7 +111,7 @@ The nine most common keys are listed below; see [docs/configuration.md](docs/con
 
 | Dimension | Requirement |
 |---|---|
-| DeepSeek Harness | `>=0.3.0-rc.4 <0.4.0-0` (verified `0.1.2-rc.1` through `0.3.0-rc.4`) |
+| DeepSeek Harness | `>=0.4.0-alpha.1 <0.5.0-0` (verified `0.1.2-rc.1` through `0.4.0-alpha.1`) |
 | Node.js | `>=24.9.0 <25` |
 | Peer Dependencies | `@deepseek-ai/dsh-fs`, `@deepseek-ai/dsh-llm`, `@deepseek-ai/dsh-sandbox`, `@deepseek-ai/dsh-subprocess`, `@deepseek-ai/dsh-tools` |
 | Lifecycle | Transactional profile-bundle install, activates on host restart, supports `dispose` subprocess cleanup |
