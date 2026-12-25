@@ -21,6 +21,7 @@ import type { SeamService } from './seam.ts'
 import { assertPositiveInteger, assertTimer, Config as ConfigSchema, resolveServers } from './servers.ts'
 import type { Config as ConfigType, ResolvedConfig, ResolvedServerEntry } from './servers.ts'
 import { registerCompletionTool, registerDiagnosticsTool, registerFormatTool, registerRenameTool } from './tools.ts'
+import { createLspResyncHook } from './v2-resilience.ts'
 
 export { LspServerEntry } from './servers.ts'
 export { LspActionClient } from './client.ts'
@@ -239,7 +240,26 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
     const editor = resolved.editor.enabled
       ? startEditorProtocol(ctx, runner, sandbox, resolved)
       : undefined
+    // Subscribe to `checkpoint/restore` (emitted by `dsh-checkpoint-rewind`) so rolled-back
+    // workspace files immediately flush stale LSP document buffers instead of showing ghost errors.
+    const resyncOnRestore = createLspResyncHook(async (uris: readonly string[]) => {
+      ctx.logger('lsp-actions').debug('resyncing LSP sessions after checkpoint/restore (%d paths)', uris.length)
+      await client.disposeAll()
+    })
+    ;(ctx as unknown as { provide?: (name: string, service: unknown) => void }).provide?.('lspActions', {
+      resync: resyncOnRestore,
+    })
+    const offRestore = (
+      ctx as unknown as {
+        on?: (event: string, listener: (payload?: { paths?: readonly string[] }) => void) => () => void
+      }
+    ).on?.('checkpoint/restore', (payload) => {
+      void resyncOnRestore(payload?.paths ?? []).catch((err: unknown) => {
+        ctx.logger('lsp-actions').warn('LSP resync after checkpoint/restore failed: %s', String(err))
+      })
+    })
     return async () => {
+      offRestore?.()
       await editor?.dispose()
       await client.disposeAll()
     }
