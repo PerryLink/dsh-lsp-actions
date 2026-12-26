@@ -9,6 +9,7 @@
 
 import { LspActionClient } from './client.ts'
 import type { ActionRequest } from './client.ts'
+import { formatSetupHintText } from './internal/setup-hint.ts'
 import type { FileSystem } from '@deepseek-ai/dsh-fs'
 import type { HostSource } from './host.ts'
 import { finalExtension } from './extension.ts'
@@ -231,7 +232,11 @@ async function runOp(
   }
   if (options.disableOwnClient) {
     throw new LspActionError(
-      `the lsp-actions own client is disabled (disableOwnClient: true); the mounted ctx.lsp seam cannot serve ${operation} in this composition`,
+      formatSetupHintText({
+        code: 'E_LSP_ACTION_UNAVAILABLE',
+        summary: `the lsp-actions own client is disabled (disableOwnClient: true); the mounted ctx.lsp seam cannot serve ${operation} in this composition`,
+        nextAction: '在配置中关闭 disableOwnClient 或挂载支持该动作的 ctx.lsp 语言服务器提供者。',
+      }),
       'LSP_ACTION_UNAVAILABLE',
     )
   }
@@ -240,7 +245,14 @@ async function runOp(
   const routed = await routeForFile(options, request, signal)
   const route = routed ?? firstServerRoute(options.servers, operation)
   if (route === undefined) {
-    throw new LspActionError(noRouteMessage(request.filePath), 'LSP_ACTION_UNAVAILABLE')
+    throw new LspActionError(
+      formatSetupHintText({
+        code: 'E_LSP_NO_SERVER_ROUTE',
+        summary: noRouteMessage(request.filePath),
+        nextAction: '在 dsh-lsp-actions 的 servers 表中配置对应语言的 LSP 可执行文件，或挂载官方 ctx.lsp 服务。',
+      }),
+      'LSP_ACTION_UNAVAILABLE',
+    )
   }
   if (operation === 'workspaceSymbol') {
     // With a routing file, keep it open for the request: project-based servers (tsls) refuse
