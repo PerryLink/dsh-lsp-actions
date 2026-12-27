@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.5.41] - 2026-12-27
+
+- Compatibility: support DeepSeek Harness `0.4.0-rc.1` and Node `>=24.9.0 <25 || >=26.13.1`.
+
 ## [0.5.40] - 2026-12-26
 
 - Cordis 4.x: resync LSP document buffers on `checkpoint/restore` and expose the `lspActions` service.
