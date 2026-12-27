@@ -12,7 +12,7 @@
     },
     "./locale/*.json": "./locale/*.json"
   },
-  "packageManager": "pnpm@11.7.0",
+  "packageManager": "pnpm@11.28.5",
   "files": [
     "lib",
     "docs",
@@ -53,7 +53,9 @@
     "formatting",
     "completion",
     "code-action",
-    "ide"
+    "ide",
+    "dsh",
+    "perrylink"
   ],
   "author": "PerryLink",
   "license": "Apache-2.0",
