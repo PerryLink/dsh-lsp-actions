@@ -37,6 +37,38 @@ import {
 import type { LspPosition, LspRange } from './vocabulary.ts'
 import { LspActionError } from './vocabulary.ts'
 
+/** Cached detection of whether the host runs DSH >= 0.4.1-0 (requires `FsWriteOptions`). */
+let cachedUsesWriteOptions: Promise<boolean> | undefined
+
+function isAtLeast041(version: string): boolean {
+  const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(version.trim())
+  if (match === null) return false
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const patch = Number(match[3])
+  return major > 0 || minor > 4 || (minor === 4 && patch >= 1)
+}
+
+async function hostUsesFsWriteOptions(): Promise<boolean> {
+  const envVersion = process.env.DSH_RUNTIME_VERSION
+  if (typeof envVersion === 'string' && envVersion.trim().length > 0) {
+    return isAtLeast041(envVersion)
+  }
+  if (cachedUsesWriteOptions === undefined) {
+    cachedUsesWriteOptions = (async () => {
+      try {
+        const bootSpec = '@deepseek-ai/dsh-app-boot'
+        const mod = (await import(bootSpec)) as { getDshRuntimeVersion?: () => string | undefined }
+        const ver = typeof mod.getDshRuntimeVersion === 'function' ? mod.getDshRuntimeVersion() : undefined
+        return typeof ver === 'string' ? isAtLeast041(ver) : false
+      } catch {
+        return false
+      }
+    })()
+  }
+  return cachedUsesWriteOptions
+}
+
 /** The shared position schema, reused inside ranges and output projections. */
 export const POSITION_SCHEMA = {
   type: 'object',
@@ -242,7 +274,13 @@ export function registerFormatTool(
       const intent = await ctx.waterfall('fs/write-intent', request.source.target, exec, () => undefined)
       let outcome
       try {
-        outcome = await ctx.fs.writeText(request.source.target, newText, intent, exec.signal, sandboxPolicy)
+        const usesWriteOptions = await hostUsesFsWriteOptions()
+        const writeArg = (
+          usesWriteOptions
+            ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
+            : intent
+        ) as unknown as Parameters<typeof ctx.fs.writeText>[2]
+        outcome = await ctx.fs.writeText(request.source.target, newText, writeArg, exec.signal, sandboxPolicy)
       } catch (error) {
         throw mapWriteFailure(sandbox.mapError(error, sandboxPolicy), 'lsp_format')
       }
@@ -479,7 +517,13 @@ export function registerRenameTool(
       for (const file of planned) {
         const intent = await ctx.waterfall('fs/write-intent', file.target, exec, () => undefined)
         try {
-          const outcome = await ctx.fs.writeText(file.target, file.after, intent, exec.signal, sandboxPolicy)
+          const usesWriteOptions = await hostUsesFsWriteOptions()
+          const writeArg = (
+            usesWriteOptions
+              ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
+              : intent
+          ) as unknown as Parameters<typeof ctx.fs.writeText>[2]
+          const outcome = await ctx.fs.writeText(file.target, file.after, writeArg, exec.signal, sandboxPolicy)
           ctx.emit('fs/observed', file.target, { kind: 'present', version: outcome.version }, exec)
           appliedEdits += file.edits
           written += 1

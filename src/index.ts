@@ -196,12 +196,16 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   // await and register nothing when it changed — the fiber is gone, so there is nothing to own.
   // A context without a fiber (direct `apply()` callers such as tests and programmatic mounting) has
   // no generation to defend, so the guard stays inert there and the load contract is unchanged.
-  const fiber = (ctx as { fiber?: { uid?: number; signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
+  const fiber = (ctx as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
   const generation = fiber?.uid
   const servers = resolved.disableOwnClient
     ? []
     : await resolveServers(ctx, resolved.servers as Record<string, ResolvedServerEntry>)
-  if ((generation !== undefined && ctx.fiber?.uid !== generation) || fiber?.signal?.aborted) return
+  if (
+    (typeof fiber?.isLive === 'boolean' && !fiber.isLive) ||
+    (generation !== undefined && ctx.fiber?.uid !== generation) ||
+    fiber?.signal?.aborted
+  ) return
   const sandbox = new FormatSandboxController(ctx)
   const client = new LspActionClient(ctx.subprocess, ctx.fs, resolved.maxDocumentBytes, message => ctx.logger('lsp-actions').warn(message))
   // `ctx.lsp` is an optional capability: typed required by the seam package, absent at runtime in
