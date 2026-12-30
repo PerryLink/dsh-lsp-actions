@@ -95,17 +95,18 @@ describe('lsp-actions apply', () => {
   it('registers nothing when the mount is disposed inside the executable probe (A02 guard)', async () => {
     // The probe is the widest async window in the plugin; a disposal landing inside it must not
     // reach the registration effect (which would run against a dead fiber).
-    const fiber = { uid: 1 }
+    const fiber = { id: 1, isLive: true, isDisposed: false }
     const ctx = { ...fake.ctx, fiber }
     const pending = apply(ctx as never, { ...baseConfig, servers: {} })
-    fiber.uid = 2
+    fiber.isLive = false
+    fiber.isDisposed = true
     await expect(pending).resolves.toBeUndefined()
     expect(fake.tools).toHaveLength(0)
   })
 
   it('still registers all eight tools when the fiber generation is unchanged across the probe', async () => {
     // Positive control for the guard: an untouched fiber registers exactly as before.
-    const fiber = { uid: 7 }
+    const fiber = { id: 7, isLive: true, isDisposed: false }
     const ctx = { ...fake.ctx, fiber }
     await apply(ctx as never, { ...baseConfig, servers: {}, enableWriteTools: true })
     expect(fake.tools).toHaveLength(8)

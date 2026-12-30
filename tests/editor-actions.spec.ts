@@ -9,7 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsTarget, FsWriteOptions } from '@deepseek-ai/dsh-fs'
 import { LspActionClient } from '../src/client.ts'
 import { LruDiagnosticsCache } from '../src/editor/cache.ts'
 import { EditorActionService } from '../src/editor/service.ts'
@@ -445,9 +445,9 @@ describe('EditorActionService quickfix.apply', () => {
     const uriB = pathToFileURL(bPath).href
     const realFs = fake.fs
     const wrapped = Object.create(realFs) as typeof realFs & { writeText: typeof realFs.writeText }
-    wrapped.writeText = async (target: FsTarget, content: string, expected?: unknown, signal?: AbortSignal) => {
+    wrapped.writeText = async (target: FsTarget, content: string, options: FsWriteOptions, signal?: AbortSignal) => {
       if (target.targetKey.endsWith('b.ts')) throw new FsError('the file changed on disk', 'FS_STALE_VERSION')
-      return realFs.writeText(target, content, expected, signal)
+      return realFs.writeText(target, content, options, signal)
     }
     fake.ctx.fs = wrapped
     const { runner } = fakeRunner({
@@ -476,8 +476,8 @@ describe('EditorActionService quickfix.apply', () => {
   it('falls back to the pre-read text for diffs when the write reports no before', async () => {
     const realFs = fake.fs
     const wrapped = Object.create(realFs) as typeof realFs & { writeText: typeof realFs.writeText }
-    wrapped.writeText = async (target: FsTarget, content: string, expected?: unknown, signal?: AbortSignal) => {
-      const outcome = await realFs.writeText(target, content, expected, signal)
+    wrapped.writeText = async (target: FsTarget, content: string, options: FsWriteOptions, signal?: AbortSignal) => {
+      const outcome = await realFs.writeText(target, content, options, signal)
       return { ...outcome, before: null }
     }
     fake.ctx.fs = wrapped
@@ -576,8 +576,8 @@ describe('EditorActionService format', () => {
   it('falls back to the read text in the result when the write reports no before', async () => {
     const realFs = fake.fs
     const wrapped = Object.create(realFs) as typeof realFs & { writeText: typeof realFs.writeText }
-    wrapped.writeText = async (target: FsTarget, content: string, expected?: unknown, signal?: AbortSignal) => {
-      const outcome = await realFs.writeText(target, content, expected, signal)
+    wrapped.writeText = async (target: FsTarget, content: string, options: FsWriteOptions, signal?: AbortSignal) => {
+      const outcome = await realFs.writeText(target, content, options, signal)
       return { ...outcome, before: null }
     }
     fake.ctx.fs = wrapped

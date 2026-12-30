@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.5.42] - 2026-12-30
+
+### Fixed
+
+- **DeepSeek Harness 0.4.1-alpha.1 compatibility.** `ctx.fs.writeText()` now receives the required `FsWriteOptions` object (`{ createMode: 0o644, expected: intent }`) in the `lsp_format` / `lsp_rename` tools and the editor protocol's `format` / `quickfix.apply` actions; the previous bare `fs/write-intent` guard is rejected with `FS_INVALID_ARGUMENT` on 0.4.1-alpha.1. The executable-probe guard now uses `fiber.id` / `isLive` / `isDisposed` instead of deprecated `fiber.uid`, and the `checkpoint/restore` resync task uses the Cordis task callback form. Dev toolchain pins align with 0.4.1-alpha.1 (`@deepseek-ai/cordis` 4.3.1-alpha.1, include/loader 1.3.1-alpha.1, schemastery 3.21.1-alpha.1, `@deepseek-ai/dsh-*` 0.4.1-alpha.1).
+
 ## [0.5.41] - 2026-12-27
 
 - Compatibility: support DeepSeek Harness `0.4.0-rc.1` and Node `>=24.9.0 <25 || >=26.13.1`.

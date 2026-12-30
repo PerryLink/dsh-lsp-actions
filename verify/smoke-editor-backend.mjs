@@ -135,7 +135,8 @@ class FakeFs {
     const text = await readFile(target.targetKey, 'utf8')
     return { async *[Symbol.asyncIterator]() { yield text } }
   }
-  async writeText(target, content, expected) {
+  async writeText(target, content, options) {
+    const expected = options?.expected
     const { statSync } = await import('node:fs')
     const before = await readFile(target.targetKey, 'utf8')
     if (expected?.kind === 'replaceIfVersion') {

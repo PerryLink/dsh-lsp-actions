@@ -233,7 +233,7 @@ async function runFormat(deps: EditorActionDeps, params: EditorFormatParams, run
   const intent = await deps.ctx.waterfall('fs/write-intent', request.source.target, writeActor(run), () => undefined)
   let outcome
   try {
-    outcome = await deps.ctx.fs.writeText(request.source.target, newText, intent, run.signal, policy)
+    outcome = await deps.ctx.fs.writeText(request.source.target, newText, { createMode: 0o644, expected: intent }, run.signal, policy)
   } catch (error) {
     throw mapWriteFailure(deps.sandbox.mapError(error, policy), 'lsp.actions format')
   }
@@ -391,7 +391,7 @@ async function applyEditorEdits(
   for (const file of planned) {
     const intent = await deps.ctx.waterfall('fs/write-intent', file.target, writeActor(run), () => undefined)
     try {
-      const outcome = await deps.ctx.fs.writeText(file.target, file.after, intent, signal, policy)
+      const outcome = await deps.ctx.fs.writeText(file.target, file.after, { createMode: 0o644, expected: intent }, signal, policy)
       deps.ctx.emit('fs/observed', file.target, { kind: 'present', version: outcome.version }, writeActor(run))
       deps.cache.delete(file.target.displayPath)
       deps.onEvent({ kind: 'file.changed', filePath: file.filePath })

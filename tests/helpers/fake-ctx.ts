@@ -12,7 +12,7 @@ import { join, resolve as resolvePath, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import { FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
-import type { FsObservation, FsTarget, FsWriteIntent, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
+import type { FsObservation, FsTarget, FsWriteIntent, FsWriteOptions, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import { spawnForTest, resolveExecutableForTest } from './spawn-adapter.ts'
 
 /** The optional services a fake context can expose through `ctx.get`. */
@@ -202,12 +202,16 @@ export class FakeFs {
   async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    options: FsWriteOptions,
     _signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
     if (this.options.writeDenied === true) {
       throw new FsError('write denied by the read-only filesystem', 'FS_SANDBOX_DENIED')
     }
+    if (options === null || typeof options !== 'object' || typeof options.createMode !== 'number') {
+      throw new FsError('writeText requires an FsWriteOptions object with createMode', 'FS_INVALID_ARGUMENT')
+    }
+    const expected = options.expected
     const exists = existsSync(target.targetKey)
     const before = exists ? await readFile(target.targetKey, 'utf8') : null
     if (expected?.kind === 'createIfAbsent' && exists) {

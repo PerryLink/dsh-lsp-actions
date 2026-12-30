@@ -242,7 +242,7 @@ export function registerFormatTool(
       const intent = await ctx.waterfall('fs/write-intent', request.source.target, exec, () => undefined)
       let outcome
       try {
-        outcome = await ctx.fs.writeText(request.source.target, newText, intent, exec.signal, sandboxPolicy)
+        outcome = await ctx.fs.writeText(request.source.target, newText, { createMode: 0o644, expected: intent }, exec.signal, sandboxPolicy)
       } catch (error) {
         throw mapWriteFailure(sandbox.mapError(error, sandboxPolicy), 'lsp_format')
       }
@@ -479,7 +479,7 @@ export function registerRenameTool(
       for (const file of planned) {
         const intent = await ctx.waterfall('fs/write-intent', file.target, exec, () => undefined)
         try {
-          const outcome = await ctx.fs.writeText(file.target, file.after, intent, exec.signal, sandboxPolicy)
+          const outcome = await ctx.fs.writeText(file.target, file.after, { createMode: 0o644, expected: intent }, exec.signal, sandboxPolicy)
           ctx.emit('fs/observed', file.target, { kind: 'present', version: outcome.version }, exec)
           appliedEdits += file.edits
           written += 1
