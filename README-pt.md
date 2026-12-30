@@ -7,7 +7,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE) [![npm downloads](https://img.shields.io/npm/dm/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-lsp-actions?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-lsp-actions?ref=badge)
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` a `0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek
+DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` a `0.4.0-rc.1`) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Plugin comunitário, sem afiliação com a DeepSeek
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -20,7 +20,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` a `0.4.0-rc.1`) · Node `>=
 
 ## Visão geral
 
-`dsh-lsp-actions` fornece a superfície de ações LSP para o DeepSeek Harness. Enquanto a costura oficial `ctx.lsp` cuida da navegação, este plugin completa o ciclo de ações com oito ferramentas `lsp_*` mais um protocolo JSON-RPC congelado de ações de editor (`lsp.actions.*` / `lsp-actions/v1`) para que editores como o VS Code o utilizem como backend IDE.
+`dsh-lsp-actions` fornece a superfície de ações LSP para o DeepSeek Harness. Enquanto a costura oficial `ctx.lsp` cuida da navegação, este plugin completa o ciclo de ações com oito ferramentas `lsp_*` mais um protocolo JSON-RPC congelado de ações de editor (`lsp.actions.*` / `lsp-actions/v1`) para que editores como o VS Code o utilizem como backend IDE; desde `0.6.0`, inclui autodescoberta sem efeitos colaterais em `PATH`/`PATHEXT` (`src/path-probe.ts`).
 
 Por padrão, apenas cinco ferramentas somente leitura são registradas e o plugin faz zero requisições de rede. Ferramentas com escrita são opt-in via `enableWriteTools: true` e compartilham exatamente o mesmo sandbox `fs/write-intent` e pipeline de aprovação usados por `write` e `edit` oficiais.
 

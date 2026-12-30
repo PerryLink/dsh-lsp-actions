@@ -7,7 +7,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE) [![npm downloads](https://img.shields.io/npm/dm/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-lsp-actions?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-lsp-actions?ref=badge)
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `0.1.2-rc.1` से `0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · कम्युनिटी प्लगइन, DeepSeek से संबद्ध नहीं
+DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `0.1.2-rc.1` से `0.4.0-rc.1`) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · कम्युनिटी प्लगइन, DeepSeek से संबद्ध नहीं
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -20,7 +20,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` (सत्यापित `0.1.2-rc.1` से `0.4.0
 
 ## अवलोकन
 
-`dsh-lsp-actions` DeepSeek Harness के लिए LSP एक्शन सतह प्रदान करता है। जहाँ आधिकारिक `ctx.lsp` सीम नेविगेशन संभालता है, यह प्लगइन आठ `lsp_*` टूल और एक फ़्रोज़न JSON-RPC एडिटर एक्शन प्रोटोकॉल (`lsp.actions.*` / `lsp-actions/v1`) के साथ एक्शन लूप पूरा करता है ताकि VS Code जैसे एडिटर इसे IDE बैकएंड के रूप में उपयोग कर सकें।
+`dsh-lsp-actions` DeepSeek Harness के लिए LSP एक्शन सतह प्रदान करता है। जहाँ आधिकारिक `ctx.lsp` सीम नेविगेशन संभालता है, यह प्लगइन आठ `lsp_*` टूल और एक फ़्रोज़न JSON-RPC एडिटर एक्शन प्रोटोकॉल (`lsp.actions.*` / `lsp-actions/v1`) के साथ एक्शन लूप पूरा करता है ताकि VS Code जैसे एडिटर इसे IDE बैकएंड के रूप में उपयोग कर सकें; `0.6.0` से इसमें शून्य साइड-इफ़ेक्ट `PATH`/`PATHEXT` भाषा सर्वर ऑटो-डिस्कवरी (`src/path-probe.ts`) भी शामिल है।
 
 डिफ़ॉल्ट रूप से केवल पाँच रीड-ओनली टूल पंजीकृत होते हैं और प्लगइन शून्य नेटवर्क अनुरोध करता है। लेखन-सक्षम टूल `enableWriteTools: true` के पीछे ऑप्ट-इन हैं और आधिकारिक `write` व `edit` द्वारा उपयोग की जाने वाली ठीक वही `fs/write-intent` सैंडबॉक्स और अनुमोदन पाइपलाइन साझा करते हैं।
 

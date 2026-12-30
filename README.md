@@ -25,7 +25,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0`（已对齐 `0.4.1-alpha.1` PTC 默认模式：5 个
 
 ## 简介
 
-`dsh-lsp-actions` 是面向 DeepSeek Harness 的 LSP 动作面插件。官方 `ctx.lsp` seam 负责跳转与导航，本插件补齐完整的读写动作闭环（8 个 `lsp_*` 工具），并附带冻结版本的编辑器 action 协议（`lsp.actions.*` / `lsp-actions/v1`），让 VS Code 等外部编辑器直接将其作为 IDE 后端使用。
+`dsh-lsp-actions` 是面向 DeepSeek Harness 的 LSP 动作面插件。官方 `ctx.lsp` seam 负责跳转与导航，本插件补齐完整的读写动作闭环（8 个 `lsp_*` 工具），并附带冻结版本的编辑器 action 协议（`lsp.actions.*` / `lsp-actions/v1`），让 VS Code 等外部编辑器直接将其作为 IDE 后端使用；自 `0.6.0` 起新增零副作用 `PATH`/`PATHEXT` 语言服务器自动探测（`src/path-probe.ts`）。
 
 默认仅注册 5 个只读工具，零网络请求；所有写入面工具须显式开启 `enableWriteTools: true`，并与官方 `write`/`edit` 共用同一条 `fs/write-intent` 沙箱与审批通道。
 

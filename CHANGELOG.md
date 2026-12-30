@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-31
+
+- Feature: add zero-side-effect `PATH`/`PATHEXT` language server auto-discovery (`src/path-probe.ts`) for probing locally installed LSP binaries without spawning subprocesses.
+
 ## [0.5.41] - 2026-12-27
 
 - Compatibility: support DeepSeek Harness `0.4.0-rc.1` and Node `>=24.9.0 <25 || >=26.13.1`.

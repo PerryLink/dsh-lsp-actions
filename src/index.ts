@@ -82,6 +82,8 @@ export {
   createLspResyncHook,
 } from './v2-resilience.ts'
 export type { LanguageServerPreset, SimpleDiagnostic, DiagnosticDelta } from './v2-resilience.ts'
+export { probePathExecutable, autoDiscoverLocalLspServers } from './path-probe.ts'
+export type { ProbedLspServer } from './path-probe.ts'
 export {
   formatAppliedEdits,
   formatCodeActions,

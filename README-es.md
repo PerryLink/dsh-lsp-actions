@@ -7,7 +7,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE) [![npm downloads](https://img.shields.io/npm/dm/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-lsp-actions?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-lsp-actions?ref=badge)
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` hasta `0.4.0-rc.1`) · Node `>=24.9.0 <25 || >=26.13.1` · Apache-2.0 · Plugin comunitario, sin afiliación con DeepSeek
+DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` hasta `0.4.0-rc.1`) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Plugin comunitario, sin afiliación con DeepSeek
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
@@ -20,7 +20,7 @@ DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` hasta `0.4.0-rc.1`) · Node
 
 ## Descripción general
 
-`dsh-lsp-actions` proporciona la superficie de acciones LSP para DeepSeek Harness. Mientras la costura oficial `ctx.lsp` maneja la navegación, este plugin completa el ciclo de acciones con ocho herramientas `lsp_*` más un protocolo JSON-RPC congelado de acciones de editor (`lsp.actions.*` / `lsp-actions/v1`) para que editores como VS Code puedan tratarlo como un backend IDE.
+`dsh-lsp-actions` proporciona la superficie de acciones LSP para DeepSeek Harness. Mientras la costura oficial `ctx.lsp` maneja la navegación, este plugin completa el ciclo de acciones con ocho herramientas `lsp_*` más un protocolo JSON-RPC congelado de acciones de editor (`lsp.actions.*` / `lsp-actions/v1`) para que editores como VS Code puedan tratarlo como un backend IDE; desde `0.6.0`, incorpora autodetección de servidores LSP sin efectos secundarios en `PATH`/`PATHEXT` (`src/path-probe.ts`).
 
 Por defecto solo se registran cinco herramientas de solo lectura y el plugin hace cero solicitudes de red. Las herramientas con escritura se activan opcionalmente mediante `enableWriteTools: true` y comparten exactamente el mismo sandbox `fs/write-intent` y canal de aprobación que los comandos oficiales `write` y `edit`.
 
