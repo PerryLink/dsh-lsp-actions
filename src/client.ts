@@ -258,11 +258,29 @@ export class LspActionClient {
     if (signal?.aborted) throw signal.reason
   }
 
-  /** Fuse caller cancellation with client disposal for every filesystem and protocol await. */
-  private querySignal(signal?: AbortSignal): AbortSignal {
-    return signal === undefined
-      ? this.lifetime.signal
-      : AbortSignal.any([signal, this.lifetime.signal])
+  /** Fuse caller cancellation with client disposal using a scoped controller to avoid AbortSignal.any listener retention on long-lived lifetime.signal. */
+  private openQuerySignal(signal?: AbortSignal): { signal: AbortSignal; dispose: () => void } {
+    if (signal === undefined || signal === this.lifetime.signal) {
+      return { signal: this.lifetime.signal, dispose: () => {} }
+    }
+    const controller = new AbortController()
+    const onCallerAbort = (): void => { controller.abort(signal.reason) }
+    const onLifetimeAbort = (): void => { controller.abort(this.lifetime.signal.reason) }
+    if (signal.aborted) {
+      controller.abort(signal.reason)
+    } else if (this.lifetime.signal.aborted) {
+      controller.abort(this.lifetime.signal.reason)
+    } else {
+      signal.addEventListener('abort', onCallerAbort, { once: true })
+      this.lifetime.signal.addEventListener('abort', onLifetimeAbort, { once: true })
+    }
+    return {
+      signal: controller.signal,
+      dispose: () => {
+        signal.removeEventListener('abort', onCallerAbort)
+        this.lifetime.signal.removeEventListener('abort', onLifetimeAbort)
+      },
+    }
   }
 
   private async run<T>(
@@ -272,11 +290,15 @@ export class LspActionClient {
     body: (instance: LspActionInstance, signal: AbortSignal | undefined) => Promise<T>,
   ): Promise<T> {
     this.assertActive(signal)
-    const querySignal = this.querySignal(signal)
-    const workspace = await canonicalizeWorkspace(this.fs, request.workspaceRoot, querySignal)
-    this.assertActive(querySignal)
-    const key = `${server.serverId}\u0000${workspace.target.targetKey}`
-    return this.runScoped(key, workspace, server, querySignal, body)
+    const query = this.openQuerySignal(signal)
+    try {
+      const workspace = await canonicalizeWorkspace(this.fs, request.workspaceRoot, query.signal)
+      this.assertActive(query.signal)
+      const key = `${server.serverId}\u0000${workspace.target.targetKey}`
+      return await this.runScoped(key, workspace, server, query.signal, body)
+    } finally {
+      query.dispose()
+    }
   }
 
   /** The document-free sibling of {@link run}: serves workspace-scoped actions (symbol search). */
@@ -287,11 +309,15 @@ export class LspActionClient {
     body: (instance: LspActionInstance, signal: AbortSignal | undefined) => Promise<T>,
   ): Promise<T> {
     this.assertActive(signal)
-    const querySignal = this.querySignal(signal)
-    const workspace = await canonicalizeWorkspace(this.fs, workspaceRoot, querySignal)
-    this.assertActive(querySignal)
-    const key = `${server.serverId}\u0000${workspace.target.targetKey}`
-    return this.runScoped(key, workspace, server, querySignal, body)
+    const query = this.openQuerySignal(signal)
+    try {
+      const workspace = await canonicalizeWorkspace(this.fs, workspaceRoot, query.signal)
+      this.assertActive(query.signal)
+      const key = `${server.serverId}\u0000${workspace.target.targetKey}`
+      return await this.runScoped(key, workspace, server, query.signal, body)
+    } finally {
+      query.dispose()
+    }
   }
 
   /** Serialize and run one action attempt pair (retry-once included) for a canonical workspace. */
@@ -957,14 +983,15 @@ export class LspActionInstance {
       if (cached !== undefined) return Promise.resolve({ diagnostics: cached, source: 'cache' })
     }
     return new Promise<PushedDiagnostics>((resolve, reject) => {
-      const settle = AbortSignal.timeout(this.spec.diagnosticsSettleMs)
-      const fused = signal === undefined ? settle : AbortSignal.any([signal, settle])
       let done = false
       let timer: ReturnType<typeof setTimeout> | undefined
+      let settleTimer: ReturnType<typeof setTimeout> | undefined
       const takeLatest = (): void => {
         if (done) return
         done = true
         if (timer !== undefined) clearTimeout(timer)
+        if (settleTimer !== undefined) clearTimeout(settleTimer)
+        signal?.removeEventListener('abort', takeLatest)
         this.pushWaiters.delete(key)
         const batch = this.pushed.get(key)
         this.pushed.delete(key)
@@ -987,12 +1014,14 @@ export class LspActionInstance {
         timer = setTimeout(takeLatest, this.spec.diagnosticsDebounceMs)
         timer.unref?.()
       }
-      if (fused.aborted) {
+      if (signal?.aborted) {
         takeLatest()
         return
       }
       this.pushWaiters.set(key, onPush)
-      fused.addEventListener('abort', takeLatest, { once: true })
+      settleTimer = setTimeout(takeLatest, this.spec.diagnosticsSettleMs)
+      settleTimer.unref?.()
+      signal?.addEventListener('abort', takeLatest, { once: true })
     })
   }
 

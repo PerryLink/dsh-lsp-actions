@@ -51,7 +51,7 @@ export function registerCodeActionTool(ctx: Context, runner: ActionRunner, confi
   ctx.tools.register(defineTool({
     name: 'lsp_code_action',
     description:
-      'Request server-verified code actions (quickfixes, refactorings) for a range — or for the first reported diagnostic when no range is given. Reference-only: edits and commands are reported, never applied — apply an action\'s edits yourself with write/edit.',
+      'Request server-verified code actions (quickfixes, refactorings) for a range — or for the first reported diagnostic when no range is given. Reference-only: edits and commands are reported, never…',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file, relative to the workspace or absolute.' },
       range: RANGE_SCHEMA,
@@ -133,6 +133,7 @@ export function registerCodeActionTool(ctx: Context, runner: ActionRunner, confi
         })),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args: { file_path: string; range?: { start: { line: number; character: number }; end: { line: number; character: number } }; only?: string[] }, exec) {
       const filePath = parseFilePath(args.file_path)
@@ -238,6 +239,7 @@ export function registerSymbolsTool(ctx: Context, runner: ActionRunner, config: 
         })),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args: { query?: string; file_path?: string }, exec) {
       if ((args.query ?? '').trim() === '' && (args.file_path ?? '').trim() === '') {
@@ -329,6 +331,7 @@ export function registerSignatureTool(ctx: Context, runner: ActionRunner, config
         })),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args: { file_path: string; line: number; character: number }, exec) {
       const filePath = parseFilePath(args.file_path)
@@ -409,6 +412,7 @@ export function registerInlayHintsTool(ctx: Context, runner: ActionRunner, confi
         })),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args: { file_path: string; range?: { start: { line: number; character: number }; end: { line: number; character: number } } }, exec) {
       const filePath = parseFilePath(args.file_path)

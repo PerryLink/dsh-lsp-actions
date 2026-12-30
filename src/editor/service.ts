@@ -59,7 +59,10 @@ export class EditorActionService {
   start(): () => void {
     if (this.started) throw new Error('lsp-actions editor service already started')
     this.started = true
+    const editorFiber = (this.ctx as unknown as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+    const isInactive = (): boolean => !this.started || Boolean(editorFiber?.isDisposed || editorFiber?.signal?.aborted)
     const offObserved = this.ctx.on('fs/observed', (...args: unknown[]) => {
+      if (isInactive()) return
       const target = args[0] as { displayPath?: string; targetKey?: string } | undefined
       const observation = args[1] as { kind?: string } | undefined
       if (target === undefined || observation?.kind !== 'present') return
@@ -68,6 +71,7 @@ export class EditorActionService {
       if (this.cache.delete(key)) this.announce({ kind: 'file.changed', filePath: key })
     })
     const announceSessions = (): void => {
+      if (isInactive()) return
       this.announce({ kind: 'sessions.changed', sessions: this.sessionSnapshot() })
     }
     const sessions = this.sessionsService()
@@ -126,10 +130,16 @@ export class EditorActionService {
     const action = request.action
     const agent = this.liveAgentOf(request.sessionId)
     const controller = new AbortController()
+    const onExternalAbort = (): void => { controller.abort(signal?.reason) }
+    if (signal?.aborted) {
+      controller.abort(signal.reason)
+    } else {
+      signal?.addEventListener('abort', onExternalAbort, { once: true })
+    }
     const timeout = setTimeout(() => { controller.abort(new LspActionError(`the editor action timed out after ${this.config.editor.requestTimeoutMs} ms`, 'LSP_ACTION_UNAVAILABLE')) }, this.config.editor.requestTimeoutMs)
     const run: EditorRunContext = {
       requestId,
-      signal: signal === undefined ? controller.signal : AbortSignal.any([signal, controller.signal]),
+      signal: controller.signal,
       agent,
     }
     this.announce({ kind: 'action.status', requestId, action, status: 'started' })
@@ -148,6 +158,7 @@ export class EditorActionService {
       return { requestId, action, status: 'failed', error: info }
     } finally {
       clearTimeout(timeout)
+      signal?.removeEventListener('abort', onExternalAbort)
     }
   }
 

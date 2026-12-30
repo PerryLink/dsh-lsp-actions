@@ -175,8 +175,8 @@ export declare class LspActionClient {
     private isDisposed;
     /** Reject work that cannot publish or use a client-owned instance. */
     private assertActive;
-    /** Fuse caller cancellation with client disposal for every filesystem and protocol await. */
-    private querySignal;
+    /** Fuse caller cancellation with client disposal using a scoped controller to avoid AbortSignal.any listener retention on long-lived lifetime.signal. */
+    private openQuerySignal;
     private run;
     /** The document-free sibling of {@link run}: serves workspace-scoped actions (symbol search). */
     private runBare;

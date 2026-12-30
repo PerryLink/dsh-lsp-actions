@@ -37,36 +37,74 @@ import {
 import type { LspPosition, LspRange } from './vocabulary.ts'
 import { LspActionError } from './vocabulary.ts'
 
-/** Cached detection of whether the host runs DSH >= 0.4.1-0 (requires `FsWriteOptions`). */
-let cachedUsesWriteOptions: Promise<boolean> | undefined
+/** Cached resolved DSH >= 0.4.1-alpha.1 result (only cached on verified version, never on lookup failure). */
+let cachedUsesWriteOptions: boolean | undefined
 
-function isAtLeast041(version: string): boolean {
-  const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(version.trim())
-  if (match === null) return false
-  const major = Number(match[1])
-  const minor = Number(match[2])
-  const patch = Number(match[3])
-  return major > 0 || minor > 4 || (minor === 4 && patch >= 1)
+function parseSemver(version: string): { major: number; minor: number; patch: number; pre: readonly (number | string)[] } | null {
+  const m = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(version.trim())
+  if (m === null) return null
+  const pre = m[4] === undefined
+    ? []
+    : m[4].split('.').map((p) => (/^\d+$/.test(p) ? Number(p) : p))
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]), pre }
 }
 
-async function hostUsesFsWriteOptions(): Promise<boolean> {
+/** Strict SemVer comparison: true iff `version >= 0.4.1-alpha.1` (distinguishes `0.4.1-alpha.0 < 0.4.1-alpha.1 < 0.4.1`). */
+function isAtLeast041Alpha1(version: string): boolean {
+  const v = parseSemver(version)
+  if (v === null) return false
+  if (v.major !== 0) return v.major > 0
+  if (v.minor !== 4) return v.minor > 4
+  if (v.patch !== 1) return v.patch > 1
+  if (v.pre.length === 0) return true
+  const floor: readonly (number | string)[] = ['alpha', 1]
+  const len = Math.max(v.pre.length, floor.length)
+  for (let i = 0; i < len; i++) {
+    if (i >= v.pre.length) return false
+    if (i >= floor.length) return true
+    const a = v.pre[i]!
+    const b = floor[i]!
+    if (a === b) continue
+    if (typeof a === 'number' && typeof b === 'number') return a > b
+    if (typeof a === 'number') return false
+    if (typeof b === 'number') return true
+    return a > b
+  }
+  return true
+}
+
+function readProfileRuntimeVersion(ctx?: Context): string | undefined {
+  const profile = (ctx as { get?: (k: string) => unknown } | undefined)?.get?.('profileContext') as
+    | { runtimeVersion?: unknown; dshVersion?: unknown; version?: unknown }
+    | undefined
+  for (const candidate of [profile?.runtimeVersion, profile?.dshVersion, profile?.version]) {
+    if (typeof candidate === 'string' && candidate.trim().length > 0) return candidate
+  }
+  return undefined
+}
+
+async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
   const envVersion = process.env.DSH_RUNTIME_VERSION
   if (typeof envVersion === 'string' && envVersion.trim().length > 0) {
-    return isAtLeast041(envVersion)
+    return isAtLeast041Alpha1(envVersion)
   }
-  if (cachedUsesWriteOptions === undefined) {
-    cachedUsesWriteOptions = (async () => {
-      try {
-        const bootSpec = '@deepseek-ai/dsh-app-boot'
-        const mod = (await import(bootSpec)) as { getDshRuntimeVersion?: () => string | undefined }
-        const ver = typeof mod.getDshRuntimeVersion === 'function' ? mod.getDshRuntimeVersion() : undefined
-        return typeof ver === 'string' ? isAtLeast041(ver) : false
-      } catch {
-        return false
-      }
-    })()
+  const profileVer = readProfileRuntimeVersion(ctx)
+  if (profileVer !== undefined) {
+    return isAtLeast041Alpha1(profileVer)
   }
-  return cachedUsesWriteOptions
+  if (cachedUsesWriteOptions !== undefined) return cachedUsesWriteOptions
+  try {
+    const bootSpec = '@deepseek-ai/dsh-app-boot'
+    const mod = (await import(bootSpec)) as { getDshRuntimeVersion?: () => string | undefined }
+    const ver = typeof mod.getDshRuntimeVersion === 'function' ? mod.getDshRuntimeVersion() : undefined
+    if (typeof ver === 'string' && ver.trim().length > 0) {
+      cachedUsesWriteOptions = isAtLeast041Alpha1(ver)
+      return cachedUsesWriteOptions
+    }
+  } catch {
+    // Do not poison cache with false under pnpm strict isolation.
+  }
+  return false
 }
 
 /** The shared position schema, reused inside ranges and output projections. */
@@ -109,7 +147,7 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
   ctx.tools.register(defineTool({
     name: 'lsp_diagnostics',
     description:
-      'Request compiler/analyzer diagnostics (errors, warnings, hints) for a file from its language server. Returns severity, zero-based range, message, and source per diagnostic, capped at maxDiagnostics. The result carries a provenance `source`: "push" when a publishDiagnostics batch arrived during the call, "cache" when the latest batch was reused because the file text is unchanged, "pull" for a synchronous server answer, and "settle" when the settle window expired with no publish — a settle result is unconfirmed and must not be treated as a clean file. Read-only.',
+      'Request compiler/analyzer diagnostics (errors, warnings, hints) for a file from its language server. Returns severity, zero-based range, message, and source per diagnostic, capped at…',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file to diagnose, relative to the workspace or absolute.' },
     },
@@ -139,7 +177,7 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
           total: { type: 'integer', required: true },
           source: {
             type: 'string',
-            description: 'Provenance of this diagnostics answer: "push" (a publish arrived during the call), "cache" (the latest batch was reused because the file text is unchanged), "pull" (a synchronous server answer), or "settle" (the settle window expired with no publish — unconfirmed, not clean). Absent when a mounted ctx.lsp seam served the call.',
+            description: 'Provenance of this diagnostics answer: "push" (a publish arrived during the call), "cache" (the latest batch was reused because the file text is unchanged), "pull" (a synchronous server…',
             enum: ['pull', 'push', 'cache', 'settle'],
           },
         },
@@ -157,6 +195,7 @@ export function registerDiagnosticsTool(ctx: Context, runner: ActionRunner, conf
         })),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args, exec) {
       const filePath = parseFilePath(args.file_path)
@@ -196,7 +235,7 @@ export function registerFormatTool(
   ctx.tools.register(defineTool({
     name: 'lsp_format',
     description:
-      'Format a file (or a one-based UTF-16 selection within it) through its language server and write the result, returning the applied diff. Writes go through the filesystem write-intent policy; a file that changed on disk since it was read fails the call as a conflict.',
+      'Format a file (or a one-based UTF-16 selection within it) through its language server and write the result, returning the applied diff. Writes go through the filesystem write-intent policy; a…',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file to format, relative to the workspace or absolute.' },
       range: {
@@ -274,7 +313,7 @@ export function registerFormatTool(
       const intent = await ctx.waterfall('fs/write-intent', request.source.target, exec, () => undefined)
       let outcome
       try {
-        const usesWriteOptions = await hostUsesFsWriteOptions()
+        const usesWriteOptions = await hostUsesFsWriteOptions(ctx)
         const writeArg = (
           usesWriteOptions
             ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
@@ -311,7 +350,7 @@ export function registerCompletionTool(ctx: Context, runner: ActionRunner, confi
   ctx.tools.register(defineTool({
     name: 'lsp_completion',
     description:
-      'Request code-completion suggestions at a one-based UTF-16 cursor position from the file\'s language server. Reference-only hints: nothing is executed or written — apply a suggestion yourself with write/edit.',
+      'Request code-completion suggestions at a one-based UTF-16 cursor position from the file\'s language server. Reference-only hints: nothing is executed or written — apply a suggestion yourself…',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file to complete in, relative to the workspace or absolute.' },
       line: { type: 'integer', required: true, description: 'One-based line of the cursor.' },
@@ -363,6 +402,7 @@ export function registerCompletionTool(ctx: Context, runner: ActionRunner, confi
         }),
       }),
     },
+    isConcurrencySafe: () => true,
     timeoutMs: config.timeoutMs,
     async execute(args, exec) {
       const filePath = parseFilePath(args.file_path)
@@ -413,7 +453,7 @@ export function registerRenameTool(
   ctx.tools.register(defineTool({
     name: 'lsp_rename',
     description:
-      'Rename the symbol at a one-based UTF-16 cursor position through its language server and apply the workspace-wide edits, returning the applied diffs. Writes go through the filesystem write-intent policy; a file that changed on disk since it was read fails the call as a conflict.',
+      'Rename the symbol at a one-based UTF-16 cursor position through its language server and apply the workspace-wide edits, returning the applied diffs. Writes go through the filesystem…',
     parameters: {
       file_path: { type: 'string', required: true, description: 'The source file containing the symbol, relative to the workspace or absolute.' },
       line: { type: 'integer', required: true, description: 'One-based line of the symbol.' },
@@ -517,7 +557,7 @@ export function registerRenameTool(
       for (const file of planned) {
         const intent = await ctx.waterfall('fs/write-intent', file.target, exec, () => undefined)
         try {
-          const usesWriteOptions = await hostUsesFsWriteOptions()
+          const usesWriteOptions = await hostUsesFsWriteOptions(ctx)
           const writeArg = (
             usesWriteOptions
               ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
