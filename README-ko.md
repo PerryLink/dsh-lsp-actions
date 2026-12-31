@@ -4,7 +4,7 @@
 
 **DeepSeek Harness를 위한 완전한 LSP 액션 표면 플러그인: 8개 읽기/쓰기 언어 서버 도구, 결정적 멀티 프로젝트 라우팅, `lsp-actions/v1` 에디터 프로토콜 및 무부작용 PATH 탐색**
 
-현재 버전 `v0.6.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
+현재 버전 `v0.6.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · **한국어** · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

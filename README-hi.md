@@ -4,7 +4,7 @@
 
 **DeepSeek Harness के लिए संपूर्ण LSP एक्शन सरफेस प्लगइन: 8 रीड/राइट लैंग्वेज सर्वर टूल, निर्धारक मल्टी-प्रोजेक्ट रूटिंग, `lsp-actions/v1` एडिटर प्रोटोकॉल और शून्य-साइड-इफ़ेक्ट PATH प्रोबिंग**
 
-वर्तमान संस्करण `v0.6.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
+वर्तमान संस्करण `v0.6.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · **हिन्दी** · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
 

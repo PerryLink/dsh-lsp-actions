@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-31
+
+- Fix `applyEdits` to validate `start <= end` ranges and handle CRLF line offsets.
+- Standardize 11-language READMEs and add the 11-language README sync gate.
+
 ## [0.6.0] - 2026-12-31
 
 - Feature: add zero-side-effect `PATH`/`PATHEXT` language server auto-discovery (`src/path-probe.ts`) for probing locally installed LSP binaries without spawning subprocesses.

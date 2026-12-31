@@ -4,7 +4,7 @@
 
 **Полная поверхность LSP-действий для DeepSeek Harness: 8 инструментов чтения/записи языковых серверов, детерминированная маршрутизация мультипроектов, протокол редактора `lsp-actions/v1` и поиск PATH без побочных эффектов**
 
-Текущая версия `v0.6.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
+Текущая версия `v0.6.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
 
 [简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · [Español](README-es.md) · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · **Русский**
 
