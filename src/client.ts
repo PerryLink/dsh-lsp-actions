@@ -459,7 +459,12 @@ export class LspActionClient {
   private instanceFor(key: string, workspace: HostWorkspace, server: ResolvedServer): LspActionInstance {
     this.assertActive()
     const existing = this.instances.get(key)
-    if (existing !== undefined) return existing
+    if (existing !== undefined) {
+      if (!existing.dead) return existing
+      this.instances.delete(key)
+      this.clearIdleTimer(key)
+      void this.reap(existing)
+    }
     const created = new LspActionInstance({
       executable: server.executable,
       args: server.entry.args,
