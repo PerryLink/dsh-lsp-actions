@@ -1,13 +1,25 @@
-// Bilingual README sync gate (v2.1): README.md (zh) is the source of truth,
-// and README-en.md (en) must carry the same number of `## ` sections, state
-// the install command, and contain every configuration-table key.
+// 11-language README sync gate: README.md (zh-CN) is the source of truth.
 import { readFileSync, existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
-const FILES = ['README.md', 'README-en.md', 'README-es.md', 'README-pt.md', 'README-hi.md']
+const FILES = [
+  'README.md',
+  'README-en.md',
+  'README-zh-TW.md',
+  'README-ja.md',
+  'README-ko.md',
+  'README-hi.md',
+  'README-es.md',
+  'README-pt.md',
+  'README-fr.md',
+  'README-de.md',
+  'README-ru.md',
+]
+
 const INSTALL_COMMAND = 'dsh plugin --profile web add dsh-lsp-actions'
+const CONFIG_HEADING_RE = /^##\s+(Configuration|配置|設定|配置說明|設定と構成|설정|कॉन्फ़िगरेशन|Configuración|Configuração|Konfiguration|Конфигурация)(?=\s|$)/iu
 
 const failures = []
 const read = (file) => {
@@ -23,7 +35,7 @@ const sectionCount = (text) => (text.match(/^## /gmu) ?? []).length
 
 const configKeysOf = (text) => {
   const lines = text.split(/\r?\n/u)
-  const start = lines.findIndex(line => /^##\s+(?:配置|Configuration)\s*$/u.test(line))
+  const start = lines.findIndex(line => CONFIG_HEADING_RE.test(line))
   if (start === -1) return []
   const end = lines.findIndex((line, index) => index > start && /^##\s+/u.test(line))
   const section = lines.slice(start, end === -1 ? undefined : end)
@@ -31,18 +43,17 @@ const configKeysOf = (text) => {
   for (const line of section) {
     if (!line.startsWith('|')) continue
     const cells = line.split('|').map(cell => cell.trim())
-    const key = cells[1]
-    if (key === undefined || key === '' || key === 'Key' || key === '键' || /^-+$/u.test(key)) continue
-    const tokens = [...key.matchAll(/`([^`]+)`/gu)].map(match => match[1])
-    if (tokens.length > 0) keys.push(...tokens)
-    else keys.push(key)
+    const cell = cells[1]
+    if (cell === undefined || !cell.startsWith('`')) continue
+    const match = /^`([^`]+)`/u.exec(cell)
+    if (match?.[1]) keys.push(match[1])
   }
   return keys
 }
 
 const contents = FILES.map(read)
 const source = contents[0]
-if (source === undefined) process.exit(1)
+if (source === undefined || source === '') process.exit(1)
 const expectedSections = sectionCount(source)
 const expectedKeys = configKeysOf(source)
 
@@ -50,14 +61,27 @@ for (let index = 0; index < FILES.length; index++) {
   const file = FILES[index]
   const text = contents[index]
   if (text === undefined || text === '') continue
-  if (sectionCount(text) !== expectedSections) {
-    failures.push(`${file}: ${sectionCount(text)} '## ' sections, expected ${expectedSections}`)
+  const sections = sectionCount(text)
+  if (sections !== expectedSections || sections !== 6) {
+    failures.push(`${file}: ${sections} '## ' sections, expected ${expectedSections}`)
   }
   if (!text.includes(INSTALL_COMMAND)) {
     failures.push(`${file}: missing the install command`)
   }
-  for (const key of expectedKeys) {
-    if (!text.includes(`\`${key}\``)) failures.push(`${file}: missing the config key \`${key}\``)
+  for (const other of FILES) {
+    if (other !== file && !text.includes(`(${other})`)) {
+      failures.push(`${file}: missing language link to ${other}`)
+    }
+  }
+  const keys = configKeysOf(text)
+  if (keys.length !== expectedKeys.length) {
+    failures.push(`${file}: ${keys.length} config keys, expected ${expectedKeys.length}`)
+    continue
+  }
+  for (let keyIdx = 0; keyIdx < expectedKeys.length; keyIdx++) {
+    if (keys[keyIdx] !== expectedKeys[keyIdx]) {
+      failures.push(`${file}: config key ${keyIdx + 1} is ${JSON.stringify(keys[keyIdx])}, expected ${JSON.stringify(expectedKeys[keyIdx])}`)
+    }
   }
 }
 

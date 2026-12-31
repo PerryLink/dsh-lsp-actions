@@ -1,40 +1,54 @@
+<div align="center">
+
 # dsh-lsp-actions
 
-**Permite que tu agente escriba y corrija código contra servidores de lenguaje reales: diagnósticos, formateo, autocompletado, acciones de código, símbolos, ayuda de firmas, pistas integradas y renombrado en una sola superficie de acción.**
+**Superficie completa de acciones LSP para DeepSeek Harness: 8 herramientas de lectura/escritura sobre servidores de lenguaje, enrutamiento determinista multiproyecto, protocolo de editor `lsp-actions/v1` y detección PATH sin efectos secundarios**
 
-[简体中文](README.md) · [English](README-en.md) · [Español](README-es.md) · [Português](README-pt.md) · [हिन्दी](README-hi.md) · [Inicio rápido](#inicio-rápido) · [Configuración](#configuración) · [Preguntas frecuentes](#preguntas-frecuentes)
+Versión actual `v0.6.0` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=26.13.1` · `LSP + IDE Protocol` · `Apache-2.0`
 
-[![npm](https://img.shields.io/npm/v/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![CI](https://img.shields.io/github/actions/workflow/status/PerryLink/dsh-lsp-actions/ci.yml?branch=main&label=CI&style=flat-square&labelColor=2B3245)](https://github.com/PerryLink/dsh-lsp-actions/actions/workflows/ci.yml) [![License](https://img.shields.io/badge/license-Apache--2.0-3366CC?style=flat-square&labelColor=2B3245)](LICENSE) [![npm downloads](https://img.shields.io/npm/dm/dsh-lsp-actions?style=flat-square&labelColor=2B3245&color=CB3837)](https://www.npmjs.com/package/dsh-lsp-actions) [![dshfind](https://dshfind.com/api/badge/PerryLink/dsh-lsp-actions?metric=downloads)](https://dshfind.com/plugins/PerryLink/dsh-lsp-actions?ref=badge)
+[简体中文](README.md) · [English](README-en.md) · [繁體中文](README-zh-TW.md) · [日本語](README-ja.md) · [한국어](README-ko.md) · [हिन्दी](README-hi.md) · **Español** · [Português](README-pt.md) · [Français](README-fr.md) · [Deutsch](README-de.md) · [Русский](README-ru.md)
+
+</div>
 
 <!-- automd:compat -->
-DSH `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` hasta `0.4.0-rc.1`) · Node `^24.22.3 || >=26.13.1` · Apache-2.0 · Plugin comunitario, sin afiliación con DeepSeek
+> Compatibilidad: DSH `>=0.4.0-rc.1 <0.5.0-0` (alineado con el modo PTC predeterminado de `0.4.1-alpha.1`: 5 herramientas `lsp_*` de solo lectura marcadas con `isConcurrencySafe`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Plugin comunitario, no afiliado a DeepSeek
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
-> Descargas acumuladas en npm: **31,366** (2026-08-15 a 2026-12-21, [API oficial](https://api.npmjs.org/downloads/point/2026-08-15:2026-12-21/dsh-lsp-actions); conteo bruto de npm incl. CI/espejos/bots)
+> Descargas acumuladas en npm: **31,366** (2026-08-15 a 2026-12-21, estadísticas oficiales de npm)
 <!-- /automd:npm-downloads -->
 
-![dsh-lsp-actions real tool-result card](docs/assets/dsh-lsp-actions-tool-card-2026-12-13.png)
+## Problema y posicionamiento
 
-*Captura real (2026-12-13, DSH `dsh-v0.3.0-rc.1`): la interfaz Web muestra resultados de `lsp_diagnostics` devueltos por un servidor de lenguaje stdio real (1 Error, 1 Warning, 1 Information), junto con llamadas de solo lectura a `lsp_code_action` y `lsp_completion` en el mismo turno.*
+Aunque la interfaz oficial `ctx.lsp` cubre la navegación de código, editar bases de código reales con fiabilidad exige diagnósticos en vivo, símbolos, ayuda de firmas, pistas en línea, autocompletado y acciones de escritura controladas como formateo, renombrado entre archivos y correcciones rápidas. `dsh-lsp-actions` complementa `ctx.lsp` sin conflictos (con respaldo automático a servidores de lenguaje stdio locales), añade el protocolo JSON-RPC congelado `lsp-actions/v1` (`examples/vscode/`) y, desde `0.6.0`, incluye autodetección `PATH`/`PATHEXT` sin efectos secundarios (`src/path-probe.ts`).
 
-## Descripción general
+- **Solo lectura por defecto, escritura bajo aprobación**: Registra por defecto 5 herramientas concurrentes de solo lectura (`lsp_diagnostics`, `lsp_symbols`, `lsp_signature`, `lsp_inlay_hints`, `lsp_completion`, todas `isConcurrencySafe`) sin tráfico de red; las 3 herramientas de escritura (`lsp_format`, `lsp_rename`, `lsp_code_action`) exigen `enableWriteTools: true` y comparten el sandbox `fs/write-intent` y `approveEscalation`.
+- **Integridad de edición y protección contra conflictos**: Cada `WorkspaceEdit` valida `start <= end`, saltos de línea CRLF y versión del documento, devolviendo `LSP_ACTION_CONFLICT` ante ediciones concurrentes.
+- **Enrutamiento determinista y backend IDE**: Enruta archivos según `fileGlobs` → `projectMarkers` → `extensionToLanguage`; con `editor.enabled: true` expone `lsp.actions.list`, `lsp.actions.run` y `lsp.events` para editores externos.
 
-`dsh-lsp-actions` proporciona la superficie de acciones LSP para DeepSeek Harness. Mientras la costura oficial `ctx.lsp` maneja la navegación, este plugin completa el ciclo de acciones con ocho herramientas `lsp_*` más un protocolo JSON-RPC congelado de acciones de editor (`lsp.actions.*` / `lsp-actions/v1`) para que editores como VS Code puedan tratarlo como un backend IDE; desde `0.6.0`, incorpora autodetección de servidores LSP sin efectos secundarios en `PATH`/`PATHEXT` (`src/path-probe.ts`).
+## Arquitectura y flujo de datos
 
-Por defecto solo se registran cinco herramientas de solo lectura y el plugin hace cero solicitudes de red. Las herramientas con escritura se activan opcionalmente mediante `enableWriteTools: true` y comparten exactamente el mismo sandbox `fs/write-intent` y canal de aprobación que los comandos oficiales `write` y `edit`.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dsh-lsp-actions-flow-v5-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/dsh-lsp-actions-flow-v5-light.svg">
+  <img alt="Diagrama de enrutamiento, diagnósticos de solo lectura y aprobación de escritura de dsh-lsp-actions" src="docs/assets/dsh-lsp-actions-flow-v5-light.svg" width="100%">
+</picture>
 
-## Inicio rápido
+1. **Enrutamiento determinista y respaldo**: Selecciona el servidor por `fileGlobs` → `projectMarkers` → `extensionToLanguage`, delegando en `ctx.lsp` cuando existe (`disableOwnClient: true` para forzarlo) o iniciando servidores stdio locales con ayuda de `src/path-probe.ts`.
+2. **Consultas de solo lectura acotadas**: Las 5 herramientas de solo lectura se ejecutan en paralelo bajo los límites `maxDiagnostics`, `maxResultChars`, `maxDocumentBytes` y `timeoutMs`.
+3. **Escritura aprobada y protocolo de editor**: Con `enableWriteTools: true`, los parches `WorkspaceEdit` pasan por `fs/write-intent` y `approveEscalation`; los IDE externos comparten el mismo backend por `lsp-actions/v1` stdio JSON-RPC.
 
-### 1. Instalar
+## Inicio rápido en 3 minutos
 
-```sh
+### 1. Instalar el plugin
+
+```bash
 dsh plugin --profile web add dsh-lsp-actions
 ```
 
 ### 2. Configurar al menos un servidor de lenguaje
 
-El valor predeterminado `servers: {}` no lanza ningún proceso. Añade un servidor de lenguaje ya instalado en tu `PATH` (por ejemplo `typescript-language-server`) en tu parche de perfil:
+Con `servers: {}` por defecto no se inicia ningún subproceso. Declara un servidor local instalado (por ejemplo `typescript-language-server`) en el parche del perfil:
 
 ```yaml
 - insert:
@@ -50,112 +64,31 @@ El valor predeterminado `servers: {}` no lanza ningún proceso. Añade un servid
               ".tsx": typescriptreact
 ```
 
-### 3. Verificar diagnósticos en una sesión
+### 3. Verificar diagnósticos y símbolos en una sesión
 
-Reinicia el perfil y pide al agente que inspeccione un archivo fuente:
-
-> Run `lsp_diagnostics` on `src/index.ts` and list any errors or warnings.
-
-## Capacidades principales
-
-- **Ocho herramientas de acciones LSP**: Cinco herramientas de solo lectura registradas por defecto (`lsp_diagnostics`, `lsp_symbols`, `lsp_signature`, `lsp_inlay_hints`, `lsp_completion`) y tres herramientas con escritura habilitadas tras `enableWriteTools: true` (`lsp_format`, `lsp_rename`, `lsp_code_action`).
-- **Prioridad a la costura oficial `ctx.lsp`**: Resuelve `ctx.lsp` en cada invocación mediante la interfaz de proveedor `ActionRunner` y recurre al cliente stdio integrado cuando ningún proveedor de costura atiende el archivo.
-- **Enrutamiento multiproyecto determinista**: Empareja archivos en orden por `fileGlobs` → `projectMarkers` del ancestro más cercano → `extensionToLanguage`, permitiendo que aplicaciones Node y Deno en el mismo monorepo enruten archivos `.ts` a sus respectivos servidores sin reglas de ruta frágiles.
-- **Protección de sandbox y conflictos**: Todas las escrituras pasan por `fs/write-intent` y la política de sandbox activa; lecturas obsoletas en disco, ediciones solapadas o rutas fuera del espacio de trabajo fallan con `LSP_ACTION_CONFLICT` en lugar de sobrescribir archivos silenciosamente.
-- **Protocolo congelado de acciones de editor (`lsp-actions/v1`)**: Cuando `editor.enabled: true` en un backend headless, expone `lsp.actions.list`, `lsp.actions.run` y `lsp.events` sobre JSON-RPC stdio con 12 códigos de error estables y una extensión de VS Code solo UI en `examples/vscode/`.
-
-## Cómo funciona
-
-![dsh-lsp-actions workflow](docs/assets/dsh-lsp-actions-flow-v5-light.svg)
-
-Cada llamada de herramienta o protocolo de editor valida primero los límites del espacio de trabajo y los permisos de sandbox, y luego pide a `ActionRunner` que despache a `ctx.lsp` o lance bajo demanda el servidor de lenguaje stdio integrado correspondiente. Las salidas se acotan por número de elementos, límite de caracteres, bytes de documento y presupuesto de tiempo. Antes de que cualquier escritura llegue a disco, todos los archivos afectados se verifican por conflictos y pasan por `fs/write-intent`.
-
-## Comandos, herramientas e interfaz
-
-| Superficie | Tipo | Predeterminado | Propósito |
-|---|---|---|---|
-| `lsp_diagnostics` | Herramienta lectura | Activada | Obtiene diagnósticos actuales (gravedad, rango, mensaje, origen) de un archivo |
-| `lsp_symbols` | Herramienta lectura | Activada | Consulta símbolos de documento o de espacio de trabajo |
-| `lsp_signature` | Herramienta lectura | Activada | Obtiene ayuda de firma de función en una posición |
-| `lsp_inlay_hints` | Herramienta lectura | Activada | Obtiene pistas integradas de tipos y parámetros para un rango |
-| `lsp_completion` | Herramienta lectura | Activada | Obtiene candidatos de autocompletado en la posición del cursor |
-| `lsp_format` | Herramienta escritura | Opcional (`enableWriteTools: true`) | Formatea un documento y escribe mediante `fs/write-intent` |
-| `lsp_rename` | Herramienta escritura | Opcional (`enableWriteTools: true`) | Renombra un símbolo entre archivos con verificación previa de conflictos |
-| `lsp_code_action` | Lectura/escritura | Opcional (`enableWriteTools: true`) | Lista o aplica correcciones rápidas y refactorizaciones del servidor de lenguaje |
-| `lsp.actions.*` / `lsp.events` | Protocolo JSON-RPC | Opcional (`editor.enabled: true`) | Protocolo congelado `lsp-actions/v1` para editores externos como `examples/vscode/` |
+Reinicia el perfil y pide al agente que ejecute `lsp_diagnostics` sobre `src/index.ts` y liste símbolos exportados con `lsp_symbols`.
 
 ## Configuración
 
-Las nueve claves más comunes se muestran abajo; consulta [docs/configuration.md](docs/configuration.md) para las 16 claves y detalles de enrutamiento de `LspServerEntry`.
+| Clave | Predeterminado | Descripción |
+| --- | --- | --- |
+| `servers` | `{}` | Mapa de servidores de lenguaje (`command`, `args`, `fileGlobs`, `projectMarkers`, `extensionToLanguage`). |
+| `editor.enabled` | `false` | Activa el protocolo de editor stdio JSON-RPC congelado `lsp-actions/v1`. |
+| `enableWriteTools` | `false` | Registra las 3 herramientas de escritura: `lsp_format`, `lsp_rename` y `lsp_code_action`. |
+| `maxDiagnostics` | `200` | Número máximo de diagnósticos devueltos por llamada a `lsp_diagnostics`. |
+| `maxResultChars` | `16000` | Límite estricto de caracteres por respuesta para evitar inflar el contexto. |
+| `maxDocumentBytes` | `4000000` | Tamaño máximo de archivo enviado al servidor de lenguaje (~4 MB). |
+| `timeoutMs` | `60000` | Tiempo de espera máximo por solicitud LSP (en milisegundos). |
+| `warnOnSeamOverlap` | `true` | Emite una advertencia si los servidores configurados se solapan con `ctx.lsp`. |
+| `disableOwnClient` | `false` | Desactiva el cliente stdio integrado y depende exclusivamente de `ctx.lsp`. |
 
-| Clave | Predeterminado | Significado |
-|---|---|---|
-| `servers` | `{}` | Servidores de lenguaje con nombre; mapa vacío no lanza servidores integrados |
-| `editor.enabled` | `false` | Sirve el protocolo JSON-RPC stdio de acciones de editor (solo backends headless) |
-| `enableWriteTools` | `false` | Registra herramientas con escritura (`lsp_format`, `lsp_rename`, `lsp_code_action`); no afecta `editor.enabled` |
-| `maxDiagnostics` | `200` | Máximo de diagnósticos devueltos por llamada |
-| `maxResultChars` | `16000` | Máximo de caracteres renderizados por resultado |
-| `maxDocumentBytes` | `4000000` | Tamaño máximo de archivo leído en bytes |
-| `timeoutMs` | `60000` | Presupuesto de tiempo por llamada en ms aplicado por la política de timeout del host |
-| `warnOnSeamOverlap` | `true` | Advierte al cargar cuando están configurados tanto `ctx.lsp` como `servers` locales |
-| `disableOwnClient` | `false` | Nunca lanzar servidores integrados; depender exclusivamente de `ctx.lsp` |
+## Herramientas y límites de seguridad
 
-## Límites de seguridad, permisos y limitaciones
+- **5 herramientas de solo lectura por defecto (`isConcurrencySafe`)**: `lsp_diagnostics`, `lsp_symbols`, `lsp_signature`, `lsp_inlay_hints`, `lsp_completion`.
+- **3 herramientas de escritura opcionales (`enableWriteTools: true`)**: `lsp_format`, `lsp_rename`, `lsp_code_action` (a través de `fs/write-intent` y `approveEscalation`, con seguridad CRLF y `LSP_ACTION_CONFLICT`).
+- **Permisos y red**: Solo lectura/escritura local controlada y subprocesos locales de servidores de lenguaje, cero tráfico saliente por defecto; `src/path-probe.ts` inspecciona `PATH`/`PATHEXT` sin ejecutar binarios desconocidos.
 
-- **Permisos declarados**: `fs:read`, `fs:write`, `subprocess:spawn`, `network:none`. El plugin hace cero llamadas de red; consulta [PRIVACY.md](PRIVACY.md).
-- **Barreras de solo lectura y escalado**: Las herramientas de escritura fallan de inmediato con `LSP_ACTION_READ_ONLY` en sesiones de solo lectura antes de contactar ningún servidor; permisos mayores requieren `approveEscalation` y fallan de forma cerrada con `LSP_ACTION_APPROVAL_UNAVAILABLE` si no hay aprobador.
-- **Verificación previa de conflictos**: Cambios en disco tras la lectura, ediciones solapadas o rutas fuera del espacio de trabajo fallan explícitamente con `LSP_ACTION_CONFLICT`; `lsp_rename` valida cada archivo objetivo antes de la primera escritura.
-- **Sin binarios de servidor incluidos**: Los servidores de lenguaje (como `typescript-language-server`, `pyright-langserver`, `rust-analyzer` o `deno`) deben estar instalados en el `PATH` del host.
+## Lecturas adicionales y licencia
 
-## Compatibilidad
-
-| Dimensión | Requisito |
-|---|---|
-| DeepSeek Harness | `>=0.4.0-rc.1 <0.5.0-0` (verificado `0.1.2-rc.1` hasta `0.4.0-rc.1`) |
-| Node.js | `>=24.9.0 <25 || >=26.13.1` |
-| Dependencias peer | `@deepseek-ai/dsh-fs`, `@deepseek-ai/dsh-llm`, `@deepseek-ai/dsh-sandbox`, `@deepseek-ai/dsh-subprocess`, `@deepseek-ai/dsh-tools` |
-| Ciclo de vida | Instalación transaccional de paquete de perfil, se activa al reiniciar el host, admite limpieza de subprocesos `dispose` |
-
-## Extensiones y uso avanzado
-
-- **Enrutamiento en monorepo con `projectMarkers`**: Combina `extensionToLanguage` con `projectMarkers` (como `package.json` frente a `deno.json`) para que múltiples runtimes compartan archivos `.ts` limpiamente; consulta [docs/configuration.md](docs/configuration.md).
-- **Cliente de ejemplo para VS Code**: `examples/vscode/` incluye una extensión de VS Code solo UI que habla `lsp.actions.*` directamente con este plugin.
-- **Recuperación de procesos inactivos**: Define un `idleTimeoutMs` positivo en cualquier entrada de `servers` para cerrar automáticamente procesos inactivos (el predeterminado `0` los mantiene activos).
-
-## Preguntas frecuentes
-
-### ¿Qué ocurre con el valor predeterminado `servers: {}`? ¿Falla en silencio?
-
-No. Las cinco herramientas de solo lectura siguen registrándose, y cualquier llamada sin una entrada de servidor coincidente ni proveedor de costura `ctx.lsp` falla explícitamente con `LSP_ACTION_UNAVAILABLE`. Como la costura se resuelve por llamada, montar `ctx.lsp` después funciona sin recargar.
-
-### ¿Pueden las herramientas de escritura eludir el sandbox o las aprobaciones?
-
-No. Las herramientas de escritura solo se registran cuando `enableWriteTools: true` y siempre pasan por la cascada `fs/write-intent`, la política de sandbox y `approveEscalation`, fallando de forma cerrada cuando no existe aprobador.
-
-### ¿Se sobrescribirá un archivo modificado después de leerlo?
-
-No. La deriva en disco, las ediciones solapadas o los destinos fuera del espacio de trabajo activan `LSP_ACTION_CONFLICT`, y `lsp_rename` comprueba previamente cada archivo afectado antes de la primera escritura.
-
-### ¿Colisiona con herramientas, eventos o slots de UI de otros plugins?
-
-No. Cada herramienta lleva el prefijo `lsp_`, no se registran claves de servicio, slots de cliente ni rutas `webServer`, y el listener compartido `fs/write-intent` siempre delega mediante `next()`.
-
-## Ecosistema e interoperabilidad
-
-- Interopera limpiamente con la costura oficial `ctx.lsp` (`warnOnSeamOverlap` y `disableOwnClient` controlan el solapamiento).
-- Se complementa bien con [dsh-checkpoint-rewind](https://github.com/PerryLink/dsh-checkpoint-rewind) y [dsh-doublecheck](https://github.com/PerryLink/dsh-doublecheck) para refactorizaciones seguras y verificación.
-- Consulta los 99 plugins de la familia en [docs/family.md](docs/family.md).
-
-## Desarrollo y licencia
-
-Repositorio canónico: [PerryLink/dsh-lsp-actions](https://github.com/PerryLink/dsh-lsp-actions) ([espejo Gitee](https://gitee.com/perrylink/dsh-lsp-actions)). Reporta problemas en [Issues](https://github.com/PerryLink/dsh-lsp-actions/issues).
-
-```sh
-pnpm run check
-pnpm run check:readmes
-```
-
-Licencia: [Apache-2.0](LICENSE).
-
-<!-- automd:footer -->
-<!-- /automd:footer -->
+- Protocolo de editor y ejemplo: [examples/vscode/](examples/vscode/) · [CHANGELOG.md](CHANGELOG.md) · [PRIVACY.md](PRIVACY.md)
+- Licencia: Distribuido bajo [Apache License 2.0](LICENSE).
