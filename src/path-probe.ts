@@ -99,18 +99,27 @@ export function autoDiscoverLocalLspServers(options: {
       continue
     }
 
-    const resolvedPath = probePathExecutable(preset.command, {
+    const platform = options.platform ?? process.platform
+    const rawResolvedPath = probePathExecutable(preset.command, {
       pathEnv: options.pathEnv,
       pathextEnv: options.pathextEnv,
-      platform: options.platform,
+      platform,
     })
-    if (!resolvedPath) continue
+    if (!rawResolvedPath) continue
+
+    const isWinBatchShim = platform === 'win32' && /\.(?:cmd|bat)$/iu.test(rawResolvedPath)
+    const resolvedPath = isWinBatchShim
+      ? (process.env.ComSpec || 'C:\\Windows\\System32\\cmd.exe')
+      : rawResolvedPath
+    const args = isWinBatchShim
+      ? ['/d', '/s', '/c', rawResolvedPath, ...preset.args]
+      : [...preset.args]
 
     discovered.push({
       id: preset.id,
       command: preset.command,
       resolvedPath,
-      args: [...preset.args],
+      args,
       extensions: [...preset.extensions],
       matchedMarkers,
     })
