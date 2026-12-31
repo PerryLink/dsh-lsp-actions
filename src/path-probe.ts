@@ -57,7 +57,8 @@ export function probePathExecutable(
 
   const lowerCmd = command.toLowerCase()
   const hasKnownExt = platform === 'win32' && rawExts.some((ext) => lowerCmd.endsWith(ext))
-  const suffixes = hasKnownExt ? [''] : platform === 'win32' ? ['', ...rawExts] : ['']
+  // On Windows, prefer executable PATHEXT extensions (.exe/.cmd/.bat) before extensionless POSIX shims
+  const suffixes = hasKnownExt ? [''] : platform === 'win32' ? [...rawExts, ''] : ['']
 
   for (const dir of dirs) {
     for (const suffix of suffixes) {
