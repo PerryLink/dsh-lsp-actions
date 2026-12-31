@@ -25,11 +25,17 @@ interface LocatedEdit {
  */
 export function applyEdits(text: string, edits: readonly LspTextEdit[]): string {
   const lineStarts = computeLineStarts(text)
-  const located = edits.map(edit => ({
-    start: offsetAt(lineStarts, text, edit.range.start, 'start'),
-    end: offsetAt(lineStarts, text, edit.range.end, 'end'),
-    newText: edit.newText,
-  }))
+  const located = edits.map(edit => {
+    const start = offsetAt(lineStarts, text, edit.range.start, 'start')
+    const end = offsetAt(lineStarts, text, edit.range.end, 'end')
+    if (start > end) {
+      throw new LspActionError(
+        'the language server returned an inverted text edit range (start > end); refusing to apply it',
+        'LSP_ACTION_CONFLICT',
+      )
+    }
+    return { start, end, newText: edit.newText }
+  })
   located.sort((a, b) => a.start - b.start)
   for (let i = 1; i < located.length; i++) {
     if (located[i].start < located[i - 1].end) {
@@ -76,9 +82,11 @@ function offsetAt(lineStarts: number[], text: string, position: LspPosition, sid
   const lineStart = lineStarts[line] as number
   const nextStart = lineStarts[line + 1] as number
   // The last line ends at the document end; every earlier line ends before its
-  // newline character (including the line before a trailing newline, whose
-  // next line start equals text.length but is not the only line).
-  const lineEnd = line === lineStarts.length - 2 ? text.length : nextStart - 1
+  // newline sequence (LF or CRLF).
+  let lineEnd = line === lineStarts.length - 2 ? text.length : nextStart - 1
+  if (lineEnd > lineStart && text[lineEnd - 1] === '\r') {
+    lineEnd -= 1
+  }
   const target = lineStart + position.character
   if (!Number.isInteger(position.character) || position.character < 0 || target > lineEnd) {
     throw outOfBounds(position, side)
