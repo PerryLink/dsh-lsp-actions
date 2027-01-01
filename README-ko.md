@@ -10,6 +10,24 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="dsh-lsp-actions 읽기 전용 lsp_diagnostics 및 lsp_symbols 도구 카드" width="100%">
+  <br><sub>실제 DSH Web UI: 읽기 전용 <code>lsp_diagnostics</code> 및 <code>lsp_symbols</code> 도구 카드(IN/OUT 펼침)</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="dsh-lsp-actions lsp_rename approveEscalation 승인 카드" width="100%">
+      <br><sub><code>lsp_rename</code>의 호스트 <code>approveEscalation</code> 승인 카드(권한 모드, 사유, Reject / Allow once)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="dsh-lsp-actions examples/vscode BackendClient 및 lsp-actions/v1 stdio JSON-RPC 브리지" width="100%">
+      <br><sub><code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> stdio JSON-RPC 왕복 및 <code>lsp_inlay_hints</code> / <code>lsp_signature</code></sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > 호환성: DSH `>=0.4.0-rc.1 <0.5.0-0`(`0.4.1-alpha.1` 기본 PTC 모드 정렬: 읽기 전용 `lsp_*` 도구 5종에 `isConcurrencySafe` 표시) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 커뮤니티 플러그인(DeepSeek 공식과 무관)
 <!-- /automd:compat -->

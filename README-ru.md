@@ -10,6 +10,24 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="Реальные карточки lsp_diagnostics и lsp_symbols в DSH Web UI" width="100%">
+  <br><sub>Реальный DSH Web UI: карточки только для чтения <code>lsp_diagnostics</code> и <code>lsp_symbols</code> (раскрыты IN/OUT)</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="Карточка approveEscalation для lsp_rename" width="100%">
+      <br><sub>Карточка подтверждения <code>approveEscalation</code> для <code>lsp_rename</code> (режим, обоснование и Reject / Allow once)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="Обмен examples/vscode BackendClient с lsp-actions/v1 stdio JSON-RPC" width="100%">
+      <br><sub>Реальный обмен <code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> stdio JSON-RPC и ответы <code>lsp_inlay_hints</code> / <code>lsp_signature</code></sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > Совместимость: DSH `>=0.4.0-rc.1 <0.5.0-0` (согласовано с режимом PTC по умолчанию `0.4.1-alpha.1`: 5 инструментов чтения `lsp_*` помечены `isConcurrencySafe`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Плагин сообщества, не связан с DeepSeek
 <!-- /automd:compat -->

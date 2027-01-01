@@ -10,6 +10,24 @@ Version actuelle `v0.6.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="Cartes réelles lsp_diagnostics et lsp_symbols dans DSH Web UI" width="100%">
+  <br><sub>Capture réelle de DSH Web UI : cartes en lecture seule <code>lsp_diagnostics</code> et <code>lsp_symbols</code> (IN/OUT dépliés)</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="Carte approveEscalation pour lsp_rename" width="100%">
+      <br><sub>Carte <code>approveEscalation</code> pour <code>lsp_rename</code> (mode demandé, justification et Reject / Allow once)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="Pont stdio JSON-RPC lsp-actions/v1 avec examples/vscode BackendClient" width="100%">
+      <br><sub>Échange réel <code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> et retours <code>lsp_inlay_hints</code> / <code>lsp_signature</code></sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > Compatibilité : DSH `>=0.4.0-rc.1 <0.5.0-0` (aligné sur le mode PTC par défaut de `0.4.1-alpha.1` : 5 outils `lsp_*` en lecture seule annotés `isConcurrencySafe`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Plugin communautaire, non affilié à DeepSeek
 <!-- /automd:compat -->

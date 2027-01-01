@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "LSP Actions",
-    "description": "Let your agent write and fix code against real language servers — diagnostics, formatting, completion, code actions, symbols, signature help, inlay hints, and rename in one action surface.",
-    "detail": "README-en.md"
+    "description": "Full LSP action surface for DeepSeek Harness: 5 concurrency-safe read-only tools by default, 3 approval-gated write tools, and an IDE backend protocol with zero network egress.",
+    "detail": "docs/MARKET-en.md"
   }
 }

@@ -10,6 +10,24 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="dsh-lsp-actions 唯讀併發 lsp_diagnostics 與 lsp_symbols 工具卡片實拍" width="100%">
+  <br><sub>真實 DSH Web UI 截圖：<code>lsp_diagnostics</code> 與 <code>lsp_symbols</code> 唯讀工具卡片（已展開入參/出參）</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="dsh-lsp-actions lsp_rename 審批升級卡片" width="100%">
+      <br><sub><code>enableWriteTools: true</code> 下 <code>lsp_rename</code> 觸發宿主 <code>approveEscalation</code> 審批卡片（展示權限模式、理由與 Reject / Allow once）</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="dsh-lsp-actions examples/vscode BackendClient 與 lsp-actions/v1 stdio JSON-RPC 往返實拍" width="100%">
+      <br><sub>真實 <code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> stdio JSON-RPC 往返與 <code>lsp_inlay_hints</code> / <code>lsp_signature</code> 返回</sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > 相容性：DSH `>=0.4.0-rc.1 <0.5.0-0`（已對齊 `0.4.1-alpha.1` PTC 預設模式：5 個唯讀 `lsp_*` 工具標註 `isConcurrencySafe`） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 社群外掛，與 DeepSeek 官方無關
 <!-- /automd:compat -->

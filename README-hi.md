@@ -10,6 +10,24 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="dsh-lsp-actions रीड-ओनली lsp_diagnostics और lsp_symbols टूल कार्ड" width="100%">
+  <br><sub>वास्तविक DSH Web UI: रीड-ओनली <code>lsp_diagnostics</code> व <code>lsp_symbols</code> टूल कार्ड (IN/OUT विस्तारित)</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="dsh-lsp-actions lsp_rename approveEscalation अनुमोदन कार्ड" width="100%">
+      <br><sub><code>lsp_rename</code> का होस्ट <code>approveEscalation</code> अनुमोदन कार्ड (मोड, कारण और Reject / Allow once)</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="dsh-lsp-actions examples/vscode BackendClient और lsp-actions/v1 stdio JSON-RPC ब्रिज" width="100%">
+      <br><sub><code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> stdio JSON-RPC राउंड-ट्रिप व <code>lsp_inlay_hints</code> / <code>lsp_signature</code></sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > संगतता: DSH `>=0.4.0-rc.1 <0.5.0-0` (`0.4.1-alpha.1` डिफ़ॉल्ट PTC मोड के अनुरूप: 5 रीड-ओनली `lsp_*` टूल पर `isConcurrencySafe` चिह्नित) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं
 <!-- /automd:compat -->

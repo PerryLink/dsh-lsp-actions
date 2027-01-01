@@ -10,6 +10,24 @@
 
 </div>
 
+<p align="center">
+  <img src="docs/assets/dsh-lsp-actions-readonly-diag.png" alt="dsh-lsp-actions 読み取り専用 lsp_diagnostics と lsp_symbols ツールカード" width="100%">
+  <br><sub>実機 DSH Web UI：<code>lsp_diagnostics</code>・<code>lsp_symbols</code> 読み取り専用ツールカード（IN/OUT 展開済み）</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-rename-approval.png" alt="dsh-lsp-actions lsp_rename の approveEscalation 承認カード" width="100%">
+      <br><sub><code>lsp_rename</code> の <code>approveEscalation</code> 承認カード（権限モード・理由・Reject / Allow once）</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/assets/dsh-lsp-actions-vscode-bridge.png" alt="dsh-lsp-actions examples/vscode BackendClient と lsp-actions/v1 stdio JSON-RPC 往復" width="100%">
+      <br><sub><code>examples/vscode</code> <code>BackendClient</code> ⇄ <code>lsp-actions/v1</code> stdio JSON-RPC 往復と <code>lsp_inlay_hints</code> / <code>lsp_signature</code></sub>
+    </td>
+  </tr>
+</table>
+
 <!-- automd:compat -->
 > 互換性: DSH `>=0.4.0-rc.1 <0.5.0-0`（`0.4.1-alpha.1` 標準 PTC モード対応：読み取り専用 `lsp_*` ツール 5 種に `isConcurrencySafe` を付与） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · コミュニティプラグイン（DeepSeek 公式とは無関係）
 <!-- /automd:compat -->

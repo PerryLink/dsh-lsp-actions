@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "LSP 动作",
-    "description": "让 agent 在真实语言服务器上写代码、改代码——诊断、格式化、补全、代码动作、符号、签名、内联提示与重命名一步到位。",
-    "detail": "README.md"
+    "description": "面向 DeepSeek Harness 的完整 LSP 动作面：默认 5 个并发安全只读诊断/符号工具、3 个受控审批写入工具与 IDE 后端协议，零外网请求。",
+    "detail": "docs/MARKET-zh.md"
   }
 }
