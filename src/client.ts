@@ -10,7 +10,6 @@
  */
 
 import type { FileSystem } from '@deepseek-ai/dsh-fs'
-import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import type { Context } from '@deepseek-ai/cordis'
 import { abortable } from './abort.ts'
 import { LspConnection, LspRpcError } from './connection.ts'
@@ -35,7 +34,7 @@ import {
   supportsTransientOpen,
 } from './translate.ts'
 import type { PositionDecoder, WirePositionEncoding, WireServerCapabilities } from './translate.ts'
-import type { LspActionResult, LspCodeActionsResult, LspCompletionResult, LspDiagnostic, LspDiagnosticsResult, LspDiagnosticsSource, LspEditsResult, LspInlayHintsResult, LspPosition, LspRange, LspRenameResult, LspSignaturesResult, LspSymbolsResult, LspTextEdit } from './vocabulary.ts'
+import type { LspCodeActionsResult, LspCompletionResult, LspDiagnostic, LspDiagnosticsResult, LspDiagnosticsSource, LspEditsResult, LspInlayHintsResult, LspPosition, LspRange, LspRenameResult, LspSignaturesResult, LspSymbolsResult, LspTextEdit } from './vocabulary.ts'
 import { LspActionError } from './vocabulary.ts'
 import type { ResolvedServer } from './servers.ts'
 import { DEFAULT_MAX_DOCUMENT_BYTES } from './servers.ts'
@@ -563,8 +562,6 @@ export class LspActionInstance {
   private disposed = false
   private teardownPromise: Promise<void> | undefined
   private processClosed = false
-  /** True when the handshake (initialize) ended in failure — the one retryable server state. */
-  private handshakeFailed = false
   private readonly ready: Promise<void>
   /** Latest pushed diagnostic batch per document URI (push-only servers). */
   private readonly pushed = new Map<string, PushedBatch>()
@@ -592,10 +589,7 @@ export class LspActionInstance {
       configuration: spec.configuration,
     }, spawner, (method, params) => this.answerServerRequest(method, params))
     this.connection.onNotification((method, params) => { this.onNotification(method, params) })
-    this.ready = this.initialize().catch((error: unknown) => {
-      this.handshakeFailed = true
-      throw error
-    })
+    this.ready = this.initialize()
     // A handshake rejection must not surface as an unhandled rejection before the first action
     // awaits it; actions attach the real handler.
     this.ready.catch(() => {})

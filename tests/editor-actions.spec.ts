@@ -707,7 +707,7 @@ describe('EditorActionService lifecycle and events', () => {
   })
 
   it('drops filesystem observations that are not present-kind', async () => {
-    const { service, stop } = await assembleService(fake)
+    const { stop } = await assembleService(fake)
     try {
       const key = join(workspace, 'a.ts')
       fake.ctx.emit('fs/observed', { displayPath: key }, { kind: 'removed' }, undefined)
@@ -720,7 +720,7 @@ describe('EditorActionService lifecycle and events', () => {
   })
 
   it('uses targetKey when displayPath is absent and ignores key-less observations', async () => {
-    const { service, stop } = await assembleService(fake)
+    const { stop } = await assembleService(fake)
     try {
       fake.ctx.emit('fs/observed', { targetKey: '/key-only' }, { kind: 'present' }, undefined)
       fake.ctx.emit('fs/observed', {}, { kind: 'present' }, undefined)

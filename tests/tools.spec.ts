@@ -8,7 +8,7 @@ import { registerCompletionTool, registerDiagnosticsTool, registerFormatTool, re
 import { FormatSandboxController } from '../src/sandbox.ts'
 import { createFakeContext, disposeFakeContext, fakeExec } from './helpers/fake-ctx.ts'
 import type { FakeContext } from './helpers/fake-ctx.ts'
-import type { LspActionResult, LspDiagnostic, LspDiagnosticsSource, LspTextEdit } from '../src/vocabulary.ts'
+import type { LspDiagnostic, LspDiagnosticsSource, LspTextEdit } from '../src/vocabulary.ts'
 
 const diagnostic = (line: number, severity: number, message: string): LspDiagnostic => ({
   severity,

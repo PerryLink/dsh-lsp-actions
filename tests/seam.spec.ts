@@ -5,8 +5,6 @@ import type { SeamService } from '../src/seam.ts'
 /** An error carrying a stable seam-style code, without depending on the seam's error class. */
 const codedError = (message: string, code: string): Error => Object.assign(new Error(message), { code })
 
-const request = { operation: 'diagnostics', filePath: 'a.ts', workspaceRoot: '/ws' } as const
-
 describe('trySeamAction classification', () => {
   it('returns absent when no seam is mounted', async () => {
     expect(await trySeamAction(undefined, 'diagnostics', 'a.ts', '/ws', undefined, undefined)).toEqual({ ok: false, reason: 'absent' })

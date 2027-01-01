@@ -225,8 +225,6 @@ export declare class LspActionInstance {
     private disposed;
     private teardownPromise;
     private processClosed;
-    /** True when the handshake (initialize) ended in failure — the one retryable server state. */
-    private handshakeFailed;
     private readonly ready;
     /** Latest pushed diagnostic batch per document URI (push-only servers). */
     private readonly pushed;
