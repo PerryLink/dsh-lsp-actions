@@ -29,7 +29,7 @@
 </table>
 
 <!-- automd:compat -->
-> 호환성: DSH `>=0.4.0-rc.1 <0.5.0-0`(`0.4.1-alpha.1` 기본 PTC 모드 정렬: 읽기 전용 `lsp_*` 도구 5종에 `isConcurrencySafe` 표시) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 커뮤니티 플러그인(DeepSeek 공식과 무관)
+> 호환성: DSH `>=0.4.0-rc.1 <0.5.0-0`(`0.4.1-alpha.2` 기본 PTC 모드 정렬: 읽기 전용 `lsp_*` 도구 5종에 `isConcurrencySafe` 표시) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 커뮤니티 플러그인(DeepSeek 공식과 무관)
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

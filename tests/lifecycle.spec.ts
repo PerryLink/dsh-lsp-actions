@@ -57,7 +57,8 @@ describe('fiber disposal', () => {
     const ctx = await mountHarness()
     const plugin = await loadPlugin()
     const config = plugin.Config({})
-    const fiber = await ctx.plugin(plugin as never, config as never)
+    const fiber = ctx.plugin(plugin as never, config as never)
+    await fiber
     try {
       for (const name of READ_TOOLS) {
         expect(ctx.tools.get(name), `${name} should be registered`).toBeDefined()
@@ -80,7 +81,8 @@ describe('fiber disposal', () => {
     const ctx = await mountHarness()
     const plugin = await loadPlugin()
     const config = plugin.Config({ enableWriteTools: true })
-    const fiber = await ctx.plugin(plugin as never, config as never)
+    const fiber = ctx.plugin(plugin as never, config as never)
+    await fiber
     try {
       for (const name of ALL_TOOLS) {
         expect(ctx.tools.get(name), `${name} should be registered`).toBeDefined()

@@ -29,7 +29,7 @@
 </table>
 
 <!-- automd:compat -->
-> संगतता: DSH `>=0.4.0-rc.1 <0.5.0-0` (`0.4.1-alpha.1` डिफ़ॉल्ट PTC मोड के अनुरूप: 5 रीड-ओनली `lsp_*` टूल पर `isConcurrencySafe` चिह्नित) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं
+> संगतता: DSH `>=0.4.0-rc.1 <0.5.0-0` (`0.4.1-alpha.2` डिफ़ॉल्ट PTC मोड के अनुरूप: 5 रीड-ओनली `lsp_*` टूल पर `isConcurrencySafe` चिह्नित) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · सामुदायिक प्लगइन, DeepSeek से संबद्ध नहीं
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

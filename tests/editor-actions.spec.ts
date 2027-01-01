@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FsError } from '@deepseek-ai/dsh-fs'
+import { FsError, FsVersion } from '@deepseek-ai/dsh-fs'
 import type { FsTarget } from '@deepseek-ai/dsh-fs'
 import { LspActionClient } from '../src/client.ts'
 import { LruDiagnosticsCache } from '../src/editor/cache.ts'
@@ -116,12 +116,25 @@ async function assembleService(fake: FakeContext, config: ResolvedConfig = CONFI
 }
 
 /** Build a fake context with services and fs options, then seed the workspace and source. */
-async function fakeWith(services: Record<string, unknown>, fsOptions?: { sandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access'; writeDenied?: boolean }): Promise<FakeContext> {
+async function fakeWith(services: Record<string, unknown>, fsOptions?: { sandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access'; writeDenied?: boolean; writeOptions?: boolean }): Promise<FakeContext> {
   const created = await createFakeContext({ cwd: process.cwd(), services, fsOptions })
   const workspace = join(created.fs.root, 'ws')
   await mkdir(workspace)
   await writeFile(join(workspace, 'a.ts'), 'alpha\n    beta\ngamma\n')
   return created
+}
+
+/** The modern host version used by the editor write-contract tests (DSH >= 0.4.1-alpha.1). */
+const MODERN_HOST = { profileContext: { runtimeVersion: '0.4.1-alpha.2' } }
+
+/** Guard the fake's next write with the current on-disk version of `a.ts`. */
+async function guardCurrentVersion(fake: FakeContext, workspace: string): Promise<{ kind: 'replaceIfVersion'; version: ReturnType<typeof FsVersion> }> {
+  const target = await fake.fs.resolve('a.ts', { cwd: workspace })
+  const info = await fake.fs.stat(target)
+  if (info === undefined) throw new Error('a.ts is missing')
+  const intent = { kind: 'replaceIfVersion' as const, version: info.version }
+  fake.setWriteIntent(intent)
+  return intent
 }
 
 describe('EditorActionService parameter validation', () => {
@@ -522,6 +535,47 @@ describe('EditorActionService quickfix.apply', () => {
       stop()
     }
   })
+
+  it('passes FsWriteOptions with createMode and the write-intent guard on DSH >= 0.4.1-alpha.1', async () => {
+    await disposeFakeContext(fake)
+    fake = await fakeWith(MODERN_HOST, { writeOptions: true })
+    workspace = join(fake.fs.root, 'ws')
+    uri = pathToFileURL(join(workspace, 'a.ts')).href
+    const intent = await guardCurrentVersion(fake, workspace)
+    const { runner } = fakeRunner({
+      codeActions: {
+        kind: 'codeActions',
+        items: [{ title: 'Fix alpha', edits: { [uri]: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 5 } }, newText: 'ALPHA' }] } }],
+      },
+    })
+    const { service, stop } = await assembleService(fake, CONFIG, runner)
+    try {
+      const result = await service.run({ action: 'quickfix.apply', params: { filePath: 'a.ts', workspaceRoot: workspace, title: 'Fix alpha' } })
+      expect(result.status).toBe('succeeded')
+      expect(fake.fs.writeArgs).toEqual([{ createMode: 0o644, expected: intent }])
+    } finally {
+      stop()
+    }
+  })
+
+  it('passes a bare write-intent guard on legacy hosts', async () => {
+    const intent = await guardCurrentVersion(fake, workspace)
+    const { runner } = fakeRunner({
+      codeActions: {
+        kind: 'codeActions',
+        items: [{ title: 'Fix alpha', edits: { [uri]: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 5 } }, newText: 'ALPHA' }] } }],
+      },
+    })
+    const { service, stop } = await assembleService(fake, CONFIG, runner)
+    try {
+      const result = await service.run({ action: 'quickfix.apply', params: { filePath: 'a.ts', workspaceRoot: workspace, title: 'Fix alpha' } })
+      expect(result.status).toBe('succeeded')
+      expect(fake.fs.writeArgs).toEqual([intent])
+      expect(fake.fs.writeArgs[0]).not.toHaveProperty('createMode')
+    } finally {
+      stop()
+    }
+  })
 })
 
 describe('EditorActionService format', () => {
@@ -589,6 +643,40 @@ describe('EditorActionService format', () => {
       const result = await service.run({ action: 'format', params: { filePath: 'a.ts', workspaceRoot: workspace } })
       expect(result.status).toBe('succeeded')
       expect((result.result as { before: string }).before).toBe('alpha\n    beta\ngamma\n')
+    } finally {
+      stop()
+    }
+  })
+
+  it('passes FsWriteOptions with createMode and the write-intent guard on DSH >= 0.4.1-alpha.1', async () => {
+    await disposeFakeContext(fake)
+    fake = await fakeWith(MODERN_HOST, { writeOptions: true })
+    workspace = join(fake.fs.root, 'ws')
+    const intent = await guardCurrentVersion(fake, workspace)
+    const { runner } = fakeRunner({
+      formatDocument: { kind: 'edits', edits: [{ range: { start: { line: 1, character: 0 }, end: { line: 1, character: 4 } }, newText: '\t' }] },
+    })
+    const { service, stop } = await assembleService(fake, CONFIG, runner)
+    try {
+      const result = await service.run({ action: 'format', params: { filePath: 'a.ts', workspaceRoot: workspace } })
+      expect(result.status).toBe('succeeded')
+      expect(fake.fs.writeArgs).toEqual([{ createMode: 0o644, expected: intent }])
+    } finally {
+      stop()
+    }
+  })
+
+  it('passes a bare write-intent guard on legacy hosts', async () => {
+    const intent = await guardCurrentVersion(fake, workspace)
+    const { runner } = fakeRunner({
+      formatDocument: { kind: 'edits', edits: [{ range: { start: { line: 1, character: 0 }, end: { line: 1, character: 4 } }, newText: '\t' }] },
+    })
+    const { service, stop } = await assembleService(fake, CONFIG, runner)
+    try {
+      const result = await service.run({ action: 'format', params: { filePath: 'a.ts', workspaceRoot: workspace } })
+      expect(result.status).toBe('succeeded')
+      expect(fake.fs.writeArgs).toEqual([intent])
+      expect(fake.fs.writeArgs[0]).not.toHaveProperty('createMode')
     } finally {
       stop()
     }
@@ -774,6 +862,21 @@ describe('EditorActionService lifecycle and events', () => {
       expect(result.error?.message).toBe('boom-string')
     } finally {
       stop()
+    }
+  })
+})
+
+describe('FakeFs FsWriteOptions contract', () => {
+  it('rejects a bare write-intent third argument on a modern host with FS_INVALID_ARGUMENT', async () => {
+    const fake = await fakeWith(MODERN_HOST, { writeOptions: true })
+    try {
+      const workspace = join(fake.fs.root, 'ws')
+      const target = await fake.fs.resolve('a.ts', { cwd: workspace })
+      await expect(fake.fs.writeText(target, 'x', { kind: 'createIfAbsent' })).rejects.toThrow(
+        expect.objectContaining({ code: 'FS_INVALID_ARGUMENT' }),
+      )
+    } finally {
+      await disposeFakeContext(fake)
     }
   })
 })

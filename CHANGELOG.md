@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+
+- **DeepSeek Harness 0.4.1-alpha.2 compatibility.** The editor protocol's `format` and `quickfix.apply` actions now pass `FsWriteOptions` (`{ createMode: 0o644, expected: intent }`) to `ctx.fs.writeText()` on DSH >= 0.4.1-alpha.1, sharing the host-version detection with `lsp_format`/`lsp_rename`, while older hosts keep the bare write-intent guard. `checkpoint/restore` resync now uses the Cordis `fiber.task(() => work)` callback form required by Cordis 4.3.1.
+- Align devDependencies/toolchain pins with DSH `0.4.1-alpha.2` (`@deepseek-ai/cordis` 4.3.1-alpha.3, include/loader 1.3.1-alpha.3, `@deepseek-ai/schemastery` 3.21.1-alpha.3, `@deepseek-ai/dsh-*` 0.4.1-alpha.2); append peer/engines clauses for `>=0.4.1-alpha.2 <0.5.0-0` and the Cordis/Schemastery alpha.3 lines; refresh the compatibility docs and 11-language README stamps.
 
 ## [0.6.1] - 2026-12-31
 

@@ -29,7 +29,7 @@
 </table>
 
 <!-- automd:compat -->
-> 互換性: DSH `>=0.4.0-rc.1 <0.5.0-0`（`0.4.1-alpha.1` 標準 PTC モード対応：読み取り専用 `lsp_*` ツール 5 種に `isConcurrencySafe` を付与） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · コミュニティプラグイン（DeepSeek 公式とは無関係）
+> 互換性: DSH `>=0.4.0-rc.1 <0.5.0-0`（`0.4.1-alpha.2` 標準 PTC モード対応：読み取り専用 `lsp_*` ツール 5 種に `isConcurrencySafe` を付与） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · コミュニティプラグイン（DeepSeek 公式とは無関係）
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

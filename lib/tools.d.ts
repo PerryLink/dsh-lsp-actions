@@ -7,11 +7,19 @@
  */
 import type { Context } from '@deepseek-ai/cordis';
 import type { ToolExecution } from '@deepseek-ai/dsh-tools';
+import type { FsWriteIntent } from '@deepseek-ai/dsh-fs';
 import type { HostWorkspace } from './host.js';
 import type { ActionRunner, RunnerRequest } from './runner.js';
 import { FormatSandboxController } from './sandbox.js';
 import type { ResolvedConfig } from './servers.js';
 import type { LspPosition, LspRange } from './vocabulary.js';
+export declare function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean>;
+/**
+ * Build the third `writeText` argument for the host's contract: `FsWriteOptions` on
+ * DSH >= 0.4.1-alpha.1, the bare write-intent guard on older hosts. Shared by the model tools
+ * and the editor action protocol so every write path detects the host the same way.
+ */
+export declare function fsWriteTextArg(usesWriteOptions: boolean, intent: FsWriteIntent | undefined): unknown;
 /** The shared position schema, reused inside ranges and output projections. */
 export declare const POSITION_SCHEMA: {
     readonly type: "object";

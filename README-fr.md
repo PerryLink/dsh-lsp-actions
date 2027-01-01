@@ -29,7 +29,7 @@ Version actuelle `v0.6.1` · `DSH >=0.3.0-rc.4 <0.5.0-0` · `Node ^24.22.3 || >=
 </table>
 
 <!-- automd:compat -->
-> Compatibilité : DSH `>=0.4.0-rc.1 <0.5.0-0` (aligné sur le mode PTC par défaut de `0.4.1-alpha.1` : 5 outils `lsp_*` en lecture seule annotés `isConcurrencySafe`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Plugin communautaire, non affilié à DeepSeek
+> Compatibilité : DSH `>=0.4.0-rc.1 <0.5.0-0` (aligné sur le mode PTC par défaut de `0.4.1-alpha.2` : 5 outils `lsp_*` en lecture seule annotés `isConcurrencySafe`) · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · Plugin communautaire, non affilié à DeepSeek
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->

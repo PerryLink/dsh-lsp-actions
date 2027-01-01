@@ -12,7 +12,7 @@ import { join, resolve as resolvePath, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import type { ToolDefinition, ToolExecution } from '@deepseek-ai/dsh-tools'
 import { FsError, FsTargetKey, FsVersion } from '@deepseek-ai/dsh-fs'
-import type { FsObservation, FsTarget, FsWriteIntent, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
+import type { FsObservation, FsTarget, FsWriteIntent, FsWriteOptions, FsWriteOutcome } from '@deepseek-ai/dsh-fs'
 import { spawnForTest, resolveExecutableForTest } from './spawn-adapter.ts'
 
 /** The optional services a fake context can expose through `ctx.get`. */
@@ -22,6 +22,8 @@ export interface FakeServices {
   approval?: unknown
   sessions?: unknown
   agents?: unknown
+  /** Runtime version surfaced through `ctx.get('profileContext')` for host-contract detection. */
+  profileContext?: unknown
 }
 
 /** Configuration for the fake filesystem. */
@@ -30,6 +32,8 @@ export interface FakeFsOptions {
   readonly writeDenied?: boolean
   /** The sandbox mode the backend reports; undefined means the backend never confines. */
   readonly sandboxMode?: 'read-only' | 'workspace-write' | 'danger-full-access'
+  /** Emulate DSH >= 0.4.1-alpha.1: the third `writeText` argument is `FsWriteOptions`, not a bare intent. */
+  readonly writeOptions?: boolean
 }
 
 /** One recorded `fs/observed` emission. */
@@ -52,6 +56,8 @@ export interface FakeContext {
   readonly fs: FakeFs
   /** Disposers returned by `ctx.effect` callbacks, for explicit teardown in tests. */
   readonly disposers: Array<() => Promise<unknown>>
+  /** Replace the intent resolved by the `fs/write-intent` waterfall for subsequent calls. */
+  readonly setWriteIntent: (intent: FsWriteIntent | undefined) => void
 }
 
 /**
@@ -67,6 +73,7 @@ export async function createFakeContext(opts: {
   readonly writeIntent?: FsWriteIntent | undefined
 }): Promise<FakeContext> {
   const fs = new FakeFs(await realpath(await mkdtemp(join(tmpdir(), 'lsp-actions-'))), opts.fsOptions)
+  let writeIntent = opts.writeIntent
   const tools: ToolDefinition[] = []
   const observed: ObservedRecord[] = []
   const writeIntents: Array<{ target: FsTarget; actor: object | undefined }> = []
@@ -87,7 +94,7 @@ export async function createFakeContext(opts: {
     waterfall: async (name: string, ...args: unknown[]): Promise<unknown> => {
       if (name === 'fs/write-intent') {
         writeIntents.push({ target: args[0] as FsTarget, actor: args[1] as object | undefined })
-        return opts.writeIntent
+        return writeIntent
       }
       const next = args.at(-1) as (() => unknown) | undefined
       return typeof next === 'function' ? await next() : undefined
@@ -115,7 +122,7 @@ export async function createFakeContext(opts: {
       return Promise.resolve()
     },
   }
-  return { ctx, tools, observed, writeIntents, fs, disposers }
+  return { ctx, tools, observed, writeIntents, fs, disposers, setWriteIntent: (next) => { writeIntent = next } }
 }
 
 /** A fake tool-execution context bound to one session cwd. */
@@ -132,6 +139,9 @@ export function fakeExec(cwd: string, signal: AbortSignal = new AbortController(
 
 /** A real, temp-directory-backed filesystem honoring the seam's write contract. */
 export class FakeFs {
+  /** Every raw third `writeText` argument, in order, so tests can assert the host contract shape. */
+  readonly writeArgs: unknown[] = []
+
   constructor(
     readonly root: string,
     private readonly options: FakeFsOptions = {},
@@ -202,11 +212,29 @@ export class FakeFs {
   async writeText(
     target: FsTarget,
     content: string,
-    expected?: FsWriteIntent,
+    arg?: FsWriteIntent | FsWriteOptions,
     _signal?: AbortSignal,
   ): Promise<FsWriteOutcome> {
+    this.writeArgs.push(arg)
     if (this.options.writeDenied === true) {
       throw new FsError('write denied by the read-only filesystem', 'FS_SANDBOX_DENIED')
+    }
+    let expected: FsWriteIntent | undefined
+    if (this.options.writeOptions === true) {
+      const options = arg as FsWriteOptions | undefined
+      if (
+        options === null || typeof options !== 'object'
+        || typeof options.createMode !== 'number' || !Number.isInteger(options.createMode)
+        || options.createMode < 0 || options.createMode > 0o777
+      ) {
+        throw new FsError(
+          `cannot write "${target.displayPath}": set createMode to an integer from 0o000 through 0o777 and put the write guard in options.expected`,
+          'FS_INVALID_ARGUMENT',
+        )
+      }
+      expected = options.expected
+    } else {
+      expected = arg as FsWriteIntent | undefined
     }
     const exists = existsSync(target.targetKey)
     const before = exists ? await readFile(target.targetKey, 'utf8') : null
