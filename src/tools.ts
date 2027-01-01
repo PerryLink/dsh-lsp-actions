@@ -82,7 +82,7 @@ function readProfileRuntimeVersion(ctx?: Context): string | undefined {
   return undefined
 }
 
-async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
+export async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
   const envVersion = process.env.DSH_RUNTIME_VERSION
   if (typeof envVersion === 'string' && envVersion.trim().length > 0) {
     return isAtLeast041Alpha1(envVersion)

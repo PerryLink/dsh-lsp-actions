@@ -12,6 +12,7 @@ import type { ActionRunner, RunnerRequest } from './runner.js';
 import { FormatSandboxController } from './sandbox.js';
 import type { ResolvedConfig } from './servers.js';
 import type { LspPosition, LspRange } from './vocabulary.js';
+export declare function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean>;
 /** The shared position schema, reused inside ranges and output projections. */
 export declare const POSITION_SCHEMA: {
     readonly type: "object";

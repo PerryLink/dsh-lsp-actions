@@ -9,7 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsTarget, FsWriteIntent } from '@deepseek-ai/dsh-fs'
 import { LspActionClient } from '../src/client.ts'
 import { LruDiagnosticsCache } from '../src/editor/cache.ts'
 import { EditorActionService } from '../src/editor/service.ts'
@@ -113,6 +113,52 @@ async function assembleService(fake: FakeContext, config: ResolvedConfig = CONFI
   const service = new EditorActionService(fake.ctx as never, resolved, sandbox, config, cache)
   const stop = service.start()
   return { service, cache, stop }
+}
+
+/** Replace the fake fs writeText with a recorder enforcing the host's third-argument contract. */
+function installWriteContract(fake: FakeContext, seen: unknown[], modern: boolean): void {
+  const realFs = fake.fs
+  const wrapped = Object.create(realFs) as typeof realFs
+  ;(wrapped as unknown as {
+    writeText: (target: FsTarget, content: string, arg: unknown, signal?: AbortSignal) => Promise<unknown>
+  }).writeText = async (target, content, arg, signal) => {
+    seen.push(arg)
+    if (modern) {
+      if (typeof arg !== 'object' || arg === null || !('createMode' in arg)) {
+        throw new FsError('writeText now requires FsWriteOptions', 'FS_INVALID_ARGUMENT')
+      }
+      return realFs.writeText(target, content, (arg as { expected?: FsWriteIntent }).expected, signal)
+    }
+    if (typeof arg !== 'object' || arg === null || !('kind' in arg)) {
+      throw new FsError('older hosts require a bare FsWriteIntent', 'FS_INVALID_ARGUMENT')
+    }
+    return realFs.writeText(target, content, arg as FsWriteIntent, signal)
+  }
+  fake.ctx.fs = wrapped
+}
+
+/** Run a test body with the host version the plugin's write-argument gate reads. */
+async function withRuntimeVersion(version: string, body: () => Promise<void>): Promise<void> {
+  const previous = process.env.DSH_RUNTIME_VERSION
+  process.env.DSH_RUNTIME_VERSION = version
+  try {
+    await body()
+  } finally {
+    if (previous === undefined) delete process.env.DSH_RUNTIME_VERSION
+    else process.env.DSH_RUNTIME_VERSION = previous
+  }
+}
+
+/** Seed a fresh replace-if-version intent for the fixture's a.ts and return it. */
+async function replaceIntent(fake: FakeContext, workspace: string): Promise<FsWriteIntent> {
+  const target = await fake.fs.resolve(join(workspace, 'a.ts'))
+  const info = await fake.fs.stat(target)
+  if (info === undefined) throw new Error('fixture a.ts is missing')
+  const intent: FsWriteIntent = { kind: 'replaceIfVersion', version: info.version }
+  const waterfall = fake.ctx.waterfall as (name: string, ...args: unknown[]) => Promise<unknown>
+  fake.ctx.waterfall = (name: string, ...args: unknown[]) =>
+    name === 'fs/write-intent' ? Promise.resolve(intent) : waterfall(name, ...args)
+  return intent
 }
 
 /** Build a fake context with services and fs options, then seed the workspace and source. */
@@ -522,6 +568,50 @@ describe('EditorActionService quickfix.apply', () => {
       stop()
     }
   })
+
+  it('passes FsWriteOptions to writeText on DSH >=0.4.1-alpha.1', async () => {
+    await withRuntimeVersion('0.4.1-alpha.1', async () => {
+      const intent = await replaceIntent(fake, workspace)
+      const seen: unknown[] = []
+      installWriteContract(fake, seen, true)
+      const { runner } = fakeRunner({
+        codeActions: {
+          kind: 'codeActions',
+          items: [{ title: 'Fix alpha', edits: { [uri]: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 5 } }, newText: 'ALPHA' }] } }],
+        },
+      })
+      const { service, stop } = await assembleService(fake, CONFIG, runner)
+      try {
+        const result = await service.run({ action: 'quickfix.apply', params: { filePath: 'a.ts', workspaceRoot: workspace, title: 'Fix alpha' } })
+        expect(result.status).toBe('succeeded')
+        expect(seen).toEqual([{ createMode: 0o644, expected: intent }])
+      } finally {
+        stop()
+      }
+    })
+  })
+
+  it('keeps the bare intent for writeText on DSH <0.4.1-alpha.1', async () => {
+    await withRuntimeVersion('0.4.0-rc.1', async () => {
+      const intent = await replaceIntent(fake, workspace)
+      const seen: unknown[] = []
+      installWriteContract(fake, seen, false)
+      const { runner } = fakeRunner({
+        codeActions: {
+          kind: 'codeActions',
+          items: [{ title: 'Fix alpha', edits: { [uri]: [{ range: { start: { line: 0, character: 0 }, end: { line: 0, character: 5 } }, newText: 'ALPHA' }] } }],
+        },
+      })
+      const { service, stop } = await assembleService(fake, CONFIG, runner)
+      try {
+        const result = await service.run({ action: 'quickfix.apply', params: { filePath: 'a.ts', workspaceRoot: workspace, title: 'Fix alpha' } })
+        expect(result.status).toBe('succeeded')
+        expect(seen).toEqual([intent])
+      } finally {
+        stop()
+      }
+    })
+  })
 })
 
 describe('EditorActionService format', () => {
@@ -592,6 +682,44 @@ describe('EditorActionService format', () => {
     } finally {
       stop()
     }
+  })
+
+  it('passes FsWriteOptions to writeText on DSH >=0.4.1-alpha.1', async () => {
+    await withRuntimeVersion('0.4.1-alpha.1', async () => {
+      const intent = await replaceIntent(fake, workspace)
+      const seen: unknown[] = []
+      installWriteContract(fake, seen, true)
+      const { runner } = fakeRunner({
+        formatDocument: { kind: 'edits', edits: [{ range: { start: { line: 1, character: 0 }, end: { line: 1, character: 4 } }, newText: '\t' }] },
+      })
+      const { service, stop } = await assembleService(fake, CONFIG, runner)
+      try {
+        const result = await service.run({ action: 'format', params: { filePath: 'a.ts', workspaceRoot: workspace } })
+        expect(result.status).toBe('succeeded')
+        expect(seen).toEqual([{ createMode: 0o644, expected: intent }])
+      } finally {
+        stop()
+      }
+    })
+  })
+
+  it('keeps the bare intent for writeText on DSH <0.4.1-alpha.1', async () => {
+    await withRuntimeVersion('0.4.0-rc.1', async () => {
+      const intent = await replaceIntent(fake, workspace)
+      const seen: unknown[] = []
+      installWriteContract(fake, seen, false)
+      const { runner } = fakeRunner({
+        formatDocument: { kind: 'edits', edits: [{ range: { start: { line: 1, character: 0 }, end: { line: 1, character: 4 } }, newText: '\t' }] },
+      })
+      const { service, stop } = await assembleService(fake, CONFIG, runner)
+      try {
+        const result = await service.run({ action: 'format', params: { filePath: 'a.ts', workspaceRoot: workspace } })
+        expect(result.status).toBe('succeeded')
+        expect(seen).toEqual([intent])
+      } finally {
+        stop()
+      }
+    })
   })
 })
 

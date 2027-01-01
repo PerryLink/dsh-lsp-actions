@@ -21,7 +21,7 @@ import type { HostSource, HostWorkspace } from '../host.ts'
 import type { ActionRunner, RunnerRequest } from '../runner.ts'
 import type { FormatSandboxController } from '../sandbox.ts'
 import type { ResolvedConfig } from '../servers.ts'
-import { linesChangedByEdits, mapWriteFailure } from '../tools.ts'
+import { hostUsesFsWriteOptions, linesChangedByEdits, mapWriteFailure } from '../tools.ts'
 import type { LspTextEdit, LspPosition, LspRange } from '../vocabulary.ts'
 import { LspActionError } from '../vocabulary.ts'
 import type { LruDiagnosticsCache } from './cache.ts'
@@ -233,7 +233,11 @@ async function runFormat(deps: EditorActionDeps, params: EditorFormatParams, run
   const intent = await deps.ctx.waterfall('fs/write-intent', request.source.target, writeActor(run), () => undefined)
   let outcome
   try {
-    outcome = await deps.ctx.fs.writeText(request.source.target, newText, intent, run.signal, policy)
+    const usesWriteOptions = await hostUsesFsWriteOptions(deps.ctx)
+    const writeArg = (usesWriteOptions
+      ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
+      : intent) as unknown as Parameters<typeof deps.ctx.fs.writeText>[2]
+    outcome = await deps.ctx.fs.writeText(request.source.target, newText, writeArg, run.signal, policy)
   } catch (error) {
     throw mapWriteFailure(deps.sandbox.mapError(error, policy), 'lsp.actions format')
   }
@@ -391,7 +395,11 @@ async function applyEditorEdits(
   for (const file of planned) {
     const intent = await deps.ctx.waterfall('fs/write-intent', file.target, writeActor(run), () => undefined)
     try {
-      const outcome = await deps.ctx.fs.writeText(file.target, file.after, intent, signal, policy)
+      const usesWriteOptions = await hostUsesFsWriteOptions(deps.ctx)
+      const writeArg = (usesWriteOptions
+        ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
+        : intent) as unknown as Parameters<typeof deps.ctx.fs.writeText>[2]
+      const outcome = await deps.ctx.fs.writeText(file.target, file.after, writeArg, signal, policy)
       deps.ctx.emit('fs/observed', file.target, { kind: 'present', version: outcome.version }, writeActor(run))
       deps.cache.delete(file.target.displayPath)
       deps.onEvent({ kind: 'file.changed', filePath: file.filePath })

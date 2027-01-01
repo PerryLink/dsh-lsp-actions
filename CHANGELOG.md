@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Editor protocol `format` and `quickfix.apply` now match the tool path's host-version gate: they send `{ createMode: 0o644, expected }` to `ctx.fs.writeText()` on DSH `>=0.4.1-alpha.1` and keep the legacy bare `FsWriteIntent` on older hosts. Previously both actions still passed the bare intent and would fail with `FS_INVALID_ARGUMENT` on `0.4.1-alpha.1`.
+
 ## [0.6.1] - 2026-12-31
 
 - Fix `applyEdits` to validate `start <= end` ranges and handle CRLF line offsets.
