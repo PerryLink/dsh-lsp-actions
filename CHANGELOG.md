@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2027-01-02
+
+- Docs: standardize the 11-language READMEs, market docs, and documentation gate.
+- Release: patch version bump.
+
 ## [0.6.1] - 2026-12-31
 
 - Fix `applyEdits` to validate `start <= end` ranges and handle CRLF line offsets.
