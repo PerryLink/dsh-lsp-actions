@@ -10,7 +10,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { ToolExecution } from '@deepseek-ai/dsh-tools'
 import { FsError } from '@deepseek-ai/dsh-fs'
-import type { FsTarget } from '@deepseek-ai/dsh-fs'
+import type { FsTarget, FsWriteIntent } from '@deepseek-ai/dsh-fs'
 import { escalationHintMarker, sandboxDenialMarker } from '@deepseek-ai/dsh-sandbox'
 import { applyEdits } from './edits.ts'
 import { canonicalizeWorkspace, readHostSource, workspaceRelativePath } from './host.ts'
@@ -82,7 +82,7 @@ function readProfileRuntimeVersion(ctx?: Context): string | undefined {
   return undefined
 }
 
-async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
+export async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
   const envVersion = process.env.DSH_RUNTIME_VERSION
   if (typeof envVersion === 'string' && envVersion.trim().length > 0) {
     return isAtLeast041Alpha1(envVersion)
@@ -104,6 +104,17 @@ async function hostUsesFsWriteOptions(ctx?: Context): Promise<boolean> {
     // Do not poison cache with false under pnpm strict isolation.
   }
   return false
+}
+
+/**
+ * Build the third `writeText` argument for the host's contract: `FsWriteOptions` on
+ * DSH >= 0.4.1-alpha.1, the bare write-intent guard on older hosts. Shared by the model tools
+ * and the editor action protocol so every write path detects the host the same way.
+ */
+export function fsWriteTextArg(usesWriteOptions: boolean, intent: FsWriteIntent | undefined): unknown {
+  return usesWriteOptions
+    ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
+    : intent
 }
 
 /** The shared position schema, reused inside ranges and output projections. */
@@ -313,11 +324,7 @@ export function registerFormatTool(
       let outcome
       try {
         const usesWriteOptions = await hostUsesFsWriteOptions(ctx)
-        const writeArg = (
-          usesWriteOptions
-            ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
-            : intent
-        ) as unknown as Parameters<typeof ctx.fs.writeText>[2]
+        const writeArg = fsWriteTextArg(usesWriteOptions, intent) as unknown as Parameters<typeof ctx.fs.writeText>[2]
         outcome = await ctx.fs.writeText(request.source.target, newText, writeArg, exec.signal, sandboxPolicy)
       } catch (error) {
         throw mapWriteFailure(sandbox.mapError(error, sandboxPolicy), 'lsp_format')
@@ -557,11 +564,7 @@ export function registerRenameTool(
         const intent = await ctx.waterfall('fs/write-intent', file.target, exec, () => undefined)
         try {
           const usesWriteOptions = await hostUsesFsWriteOptions(ctx)
-          const writeArg = (
-            usesWriteOptions
-              ? { createMode: 0o644, ...(intent === undefined ? {} : { expected: intent }) }
-              : intent
-          ) as unknown as Parameters<typeof ctx.fs.writeText>[2]
+          const writeArg = fsWriteTextArg(usesWriteOptions, intent) as unknown as Parameters<typeof ctx.fs.writeText>[2]
           const outcome = await ctx.fs.writeText(file.target, file.after, writeArg, exec.signal, sandboxPolicy)
           ctx.emit('fs/observed', file.target, { kind: 'present', version: outcome.version }, exec)
           appliedEdits += file.edits

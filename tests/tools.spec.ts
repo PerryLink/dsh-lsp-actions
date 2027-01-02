@@ -372,6 +372,54 @@ describe('lsp_format permission matrix', () => {
       await teardown(fake)
     }
   })
+  it('passes FsWriteOptions with createMode and the write-intent guard on DSH >= 0.4.1-alpha.1', async () => {
+    const { fake, workspace, filePath } = await fixture({
+      fsOptions: { sandboxMode: 'workspace-write', writeOptions: true },
+      services: {
+        profileContext: { runtimeVersion: '0.4.1-alpha.2' },
+        sandboxPolicy: { resolve: () => ({ mode: 'workspace-write', workspaceRoot: workspace }) },
+      },
+    })
+    try {
+      const target = await fake.fs.resolve('a.ts', { cwd: workspace })
+      const info = await fake.fs.stat(target)
+      if (info === undefined) throw new Error('a.ts is missing')
+      const intent = { kind: 'replaceIfVersion' as const, version: info.version }
+      fake.setWriteIntent(intent)
+      const { runner } = fakeRunner({ formatDocument: { kind: 'edits', edits: [edit(0, 'const x = 1', 'let x = 1')] } })
+      registerFormatTool(fake.ctx as never, runner, new FormatSandboxController(fake.ctx as never), CONFIG)
+      const tool = toolByName(fake, 'lsp_format')
+      const value = await tool.execute({ file_path: 'a.ts' }, fakeExec(workspace)) as { kind: string }
+      expect(value.kind).toBe('formatted')
+      expect(fake.fs.writeArgs).toEqual([{ createMode: 0o644, expected: intent }])
+      expect(await readFile(filePath, 'utf8')).toBe('let x = 1\n')
+    } finally {
+      await teardown(fake)
+    }
+  })
+
+  it('passes a bare write-intent guard on legacy hosts', async () => {
+    const { fake, workspace, filePath } = await fixture({
+      fsOptions: { sandboxMode: 'workspace-write' },
+      services: { sandboxPolicy: { resolve: () => ({ mode: 'workspace-write', workspaceRoot: workspace }) } },
+    })
+    try {
+      const target = await fake.fs.resolve('a.ts', { cwd: workspace })
+      const info = await fake.fs.stat(target)
+      if (info === undefined) throw new Error('a.ts is missing')
+      const intent = { kind: 'replaceIfVersion' as const, version: info.version }
+      fake.setWriteIntent(intent)
+      const { runner } = fakeRunner({ formatDocument: { kind: 'edits', edits: [edit(0, 'const x = 1', 'let x = 1')] } })
+      registerFormatTool(fake.ctx as never, runner, new FormatSandboxController(fake.ctx as never), CONFIG)
+      const tool = toolByName(fake, 'lsp_format')
+      await tool.execute({ file_path: 'a.ts' }, fakeExec(workspace))
+      expect(fake.fs.writeArgs).toEqual([intent])
+      expect(fake.fs.writeArgs[0]).not.toHaveProperty('createMode')
+      expect(await readFile(filePath, 'utf8')).toBe('let x = 1\n')
+    } finally {
+      await teardown(fake)
+    }
+  })
 
   it('fails loud as read-only BEFORE any server round-trip and writes nothing', async () => {
     const { fake, workspace, filePath } = await fixture({
@@ -583,6 +631,32 @@ describe('lsp_rename tool', () => {
       expect(fake.writeIntents).toHaveLength(2)
       // Two pre-flight observations plus one per completed write.
       expect(fake.observed).toHaveLength(4)
+    } finally {
+      await teardown(fake)
+    }
+  })
+  it('passes FsWriteOptions with createMode and the write-intent guard on DSH >= 0.4.1-alpha.1', async () => {
+    const { fake, workspace, aUri } = await fixture({
+      fsOptions: { sandboxMode: 'workspace-write', writeOptions: true },
+      services: {
+        profileContext: { runtimeVersion: '0.4.1-alpha.2' },
+        sandboxPolicy: { resolve: () => ({ mode: 'workspace-write', workspaceRoot: workspace }) },
+      },
+    })
+    try {
+      const target = await fake.fs.resolve('a.ts', { cwd: workspace })
+      const info = await fake.fs.stat(target)
+      if (info === undefined) throw new Error('a.ts is missing')
+      const intent = { kind: 'replaceIfVersion' as const, version: info.version }
+      fake.setWriteIntent(intent)
+      const { runner } = fakeRunner({ rename: { kind: 'rename', edits: { [aUri]: [aToken('newName')] } } })
+      registerRenameTool(fake.ctx as never, runner, new FormatSandboxController(fake.ctx as never), CONFIG)
+      const tool = toolByName(fake, 'lsp_rename')
+      const value = await tool.execute(args, fakeExec(workspace)) as { kind: string; filesChanged: number }
+      expect(value.kind).toBe('renamed')
+      expect(value.filesChanged).toBe(1)
+      expect(fake.fs.writeArgs).toEqual([{ createMode: 0o644, expected: intent }])
+      expect(await readFile(join(workspace, 'a.ts'), 'utf8')).toBe('const newName = 1\n')
     } finally {
       await teardown(fake)
     }

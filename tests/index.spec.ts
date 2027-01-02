@@ -110,6 +110,32 @@ describe('lsp-actions apply', () => {
     await apply(ctx as never, { ...baseConfig, servers: {}, enableWriteTools: true })
     expect(fake.tools).toHaveLength(8)
   })
+  it('runs the checkpoint/restore resync through the fiber.task callback form', async () => {
+    const taskCalls: unknown[] = []
+    const taskPromises: Array<Promise<unknown>> = []
+    const fiber = {
+      isLive: true,
+      uid: 1,
+      task: <T>(callback: () => T | PromiseLike<T>): Promise<T> => {
+        taskCalls.push(callback)
+        if (typeof callback !== 'function') throw new TypeError('fiber.task requires a callback function')
+        const result = Promise.resolve(callback())
+        taskPromises.push(result)
+        return result
+      },
+    }
+    const ctx = {
+      ...fake.ctx,
+      fiber,
+      logger: () => ({ debug: () => {}, warn: () => {}, info: () => {}, error: () => {} }),
+    }
+    await apply(ctx as never, baseConfig)
+    fake.ctx.emit('checkpoint/restore', { paths: ['/tmp/a.ts'] } as never)
+    await Promise.all(taskPromises)
+    expect(taskCalls).toHaveLength(1)
+    expect(typeof taskCalls[0]).toBe('function')
+    await Promise.all(fake.disposers.map(disposer => disposer()))
+  })
 
   it('registers only the five read-only tools by default; the write group stays unpublished', async () => {
     await apply(fake.ctx as never, baseConfig)

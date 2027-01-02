@@ -194,11 +194,11 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
   //
   // A02 generation guard: the executable probe (PATH lookups plus `--version` spawns) is the widest
   // async window in the family, and a mount disposed or reloaded inside it used to run the effect
-  // creation below against a dead fiber (INACTIVE_EFFECT). Capture the fiber's generation before the
+  // creation below against a dead fiber (NOT_LIVE). Capture the fiber's generation before the
   // await and register nothing when it changed — the fiber is gone, so there is nothing to own.
   // A context without a fiber (direct `apply()` callers such as tests and programmatic mounting) has
   // no generation to defend, so the guard stays inert there and the load contract is unchanged.
-  const fiber = (ctx as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal; task?: <T>(p: PromiseLike<T>) => PromiseLike<T> } }).fiber
+  const fiber = (ctx as { fiber?: { isLive?: boolean; uid?: number | null; signal?: AbortSignal; task?: <T>(callback: () => T | PromiseLike<T>) => PromiseLike<T> } }).fiber
   const generation = fiber?.uid
   const servers = resolved.disableOwnClient
     ? []
@@ -266,7 +266,7 @@ export async function apply(ctx: Context, config: ConfigType): Promise<void> {
       const work = resyncOnRestore(payload?.paths ?? []).catch((err: unknown) => {
         ctx.logger('lsp-actions').warn('LSP resync after checkpoint/restore failed: %s', String(err))
       })
-      void (fiber?.task ? fiber.task(work) : work)
+      void (fiber?.task ? fiber.task(() => work) : work)
     })
     return async () => {
       offRestore?.()

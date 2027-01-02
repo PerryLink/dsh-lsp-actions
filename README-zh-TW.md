@@ -29,7 +29,7 @@
 </table>
 
 <!-- automd:compat -->
-> 相容性：DSH `>=0.4.0-rc.1 <0.5.0-0`（已對齊 `0.4.1-alpha.1` PTC 預設模式：5 個唯讀 `lsp_*` 工具標註 `isConcurrencySafe`） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 社群外掛，與 DeepSeek 官方無關
+> 相容性：DSH `>=0.4.0-rc.1 <0.5.0-0`（已對齊 `0.4.1-alpha.2` PTC 預設模式：5 個唯讀 `lsp_*` 工具標註 `isConcurrencySafe`） · Node `^24.22.3 || >=26.13.1` · `Apache-2.0` · 社群外掛，與 DeepSeek 官方無關
 <!-- /automd:compat -->
 
 <!-- automd:npm-downloads -->
